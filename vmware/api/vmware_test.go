@@ -411,3 +411,30 @@ func TestGovmomiLoginSetsRequiredFields(t *testing.T) {
 		t.Fatalf("samples = %v, want %d", got, int32(2))
 	}
 }
+
+func TestConfiguredLoginUsesRequestSettings(t *testing.T) {
+	model := simulator.VPX()
+	if err := model.Create(); err != nil {
+		t.Fatal(err)
+	}
+	defer model.Remove()
+	server := model.Service.NewServer()
+	defer server.Close()
+	password, ok := server.URL.User.Password()
+	if !ok {
+		t.Fatal("simulator URL is missing password")
+	}
+	cfg := Config{
+		Username: server.URL.User.Username(), Password: password, VCenter: "unused",
+		Schema: server.URL.Scheme, InsecureTLS: true, Interval: 30, Granularity: 10,
+	}
+	logger := slog.New(slog.NewTextHandler(io.Discard, nil))
+	data, err := NewAPIWithConfig(cfg).Login(server.URL.Host, logger)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer data["cancel"].(context.CancelFunc)()
+	if data["target"] != server.URL.Host || data["interval"] != int32(30) || data["samples"] != int32(3) {
+		t.Fatalf("incorrect target or sampling settings: target=%v interval=%v samples=%v", data["target"], data["interval"], data["samples"])
+	}
+}
