@@ -33,8 +33,21 @@ var (
 	//ldWriteMtx = sync.Mutex{}
 )
 
+type Config struct {
+	Username, Password, VCenter, Schema string
+	InsecureTLS                         bool
+	Interval, Granularity               int
+}
+
+func DefaultConfig() Config {
+	return Config{
+		Username: *vmwUser, Password: *vmwPasswd, VCenter: *vCenter, Schema: *vmwSchema,
+		InsecureTLS: *vmwTLS, Interval: *vmwInterval, Granularity: *vmGranularity,
+	}
+}
+
 type VMware struct {
-	//logger log.Logger
+	config *Config
 }
 
 func init() {
@@ -48,6 +61,17 @@ func NewAPI() *VMware {
 	return &VMware{}
 }
 
+func NewAPIWithConfig(config Config) *VMware {
+	return &VMware{config: &config}
+}
+
+func (vm *VMware) settings() Config {
+	if vm.config != nil {
+		return *vm.config
+	}
+	return DefaultConfig()
+}
+
 func Load(logger *slog.Logger) {
 
 	logger.Info("Loading VMware vSphere API")
@@ -57,10 +81,11 @@ func Load(logger *slog.Logger) {
 func (vm *VMware) Login(target string, logger *slog.Logger) (map[string]interface{}, error) {
 
 	loginData := make(map[string]interface{}, 0)
+	cfg := vm.settings()
 
 	if target == "" {
 
-		target = *vCenter
+		target = cfg.VCenter
 
 	}
 
@@ -72,7 +97,7 @@ func (vm *VMware) Login(target string, logger *slog.Logger) (map[string]interfac
 	//}
 
 	//Login into REST API (get session key)
-	if err := govmomiLogin(loginData); err != nil {
+	if err := govmomiLoginWithConfig(loginData, cfg); err != nil {
 		return loginData, err
 	}
 
@@ -123,9 +148,10 @@ func (vm *VMware) Logout(loginData map[string]interface{}, logger *slog.Logger) 
 
 func (vm *VMware) Get(loginData, extraConfig map[string]interface{}, logger *slog.Logger) (interface{}, error) {
 
-	url := fmt.Sprintf("%s://%s%s", *vmwSchema, loginData["target"], extraConfig["api"])
+	cfg := vm.settings()
+	url := fmt.Sprintf("%s://%s%s", cfg.Schema, loginData["target"], extraConfig["api"])
 
-	_, _, body, err := request("GET", url, loginData["headers"].(map[string]string), false)
+	_, _, body, err := requestWithConfig("GET", url, loginData["headers"].(map[string]string), false, cfg)
 	if err != nil {
 		return nil, err
 	}
@@ -135,12 +161,16 @@ func (vm *VMware) Get(loginData, extraConfig map[string]interface{}, logger *slo
 
 // request is where the http magic happens
 func request(method, url string, headers map[string]string, login bool) (int, string, []byte, error) {
+	return requestWithConfig(method, url, headers, login, DefaultConfig())
+}
 
-	transport := http.DefaultTransport
-	transport.(*http.Transport).TLSClientConfig = &tls.Config{InsecureSkipVerify: *vmwTLS}
+func requestWithConfig(method, url string, headers map[string]string, login bool, cfg Config) (int, string, []byte, error) {
+	transport := http.DefaultTransport.(*http.Transport).Clone()
+	transport.TLSClientConfig = &tls.Config{InsecureSkipVerify: cfg.InsecureTLS}
+	defer transport.CloseIdleConnections()
 	client := &http.Client{
 		Transport: transport,
-		Timeout:   time.Duration(*vmwInterval-2) * time.Second,
+		Timeout:   time.Duration(cfg.Interval-2) * time.Second,
 	}
 
 	req, err := http.NewRequest(method, url, nil)
@@ -149,7 +179,7 @@ func request(method, url string, headers map[string]string, login bool) (int, st
 	}
 
 	if login {
-		req.SetBasicAuth(*vmwUser, *vmwPasswd)
+		req.SetBasicAuth(cfg.Username, cfg.Password)
 	}
 
 	for header := range headers {
@@ -208,18 +238,22 @@ func restLogin(loginData map[string]interface{}) error {
 */
 
 func govmomiLogin(loginData map[string]interface{}) error {
+	return govmomiLoginWithConfig(loginData, DefaultConfig())
+}
+
+func govmomiLoginWithConfig(loginData map[string]interface{}, cfg Config) error {
 
 	//Prep the url for SOAP login
-	urlx, err := soap.ParseURL(fmt.Sprintf("%s://%s%s", *vmwSchema, loginData["target"].(string), vim25.Path))
+	urlx, err := soap.ParseURL(fmt.Sprintf("%s://%s%s", cfg.Schema, loginData["target"].(string), vim25.Path))
 	if err != nil {
 		return fmt.Errorf("soap url err: %s", err)
 	}
 
-	urlx.User = url.UserPassword(*vmwUser, *vmwPasswd)
+	urlx.User = url.UserPassword(cfg.Username, cfg.Password)
 
-	ctx, cancel := context.WithTimeout(context.Background(), time.Duration(*vmwInterval-2)*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), time.Duration(cfg.Interval-2)*time.Second)
 
-	session := &cache.Session{URL: urlx, Insecure: *vmwTLS, Passthrough: true}
+	session := &cache.Session{URL: urlx, Insecure: cfg.InsecureTLS, Passthrough: true}
 
 	client := new(vim25.Client)
 
@@ -245,8 +279,8 @@ func govmomiLogin(loginData map[string]interface{}) error {
 	//Finally add the context and the govmomi client itself
 	loginData["ctx"] = ctx
 	loginData["client"] = client
-	loginData["interval"] = int32(*vmwInterval)
-	loginData["samples"] = int32(*vmwInterval / *vmGranularity)
+	loginData["interval"] = int32(cfg.Interval)
+	loginData["samples"] = int32(cfg.Interval / cfg.Granularity)
 
 	return nil
 }

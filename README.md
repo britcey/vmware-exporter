@@ -10,7 +10,7 @@ This is a simple prometheus exporter that collects various metrics from a vCente
 
 Run the exporter in a docker container (or start as a process) with all the settings necessary. Scrape it..
 
-Exporter scrapes single vCenter host when /metrics path is used. Multiple vCenter hosts can be scraped using /probe, however these vCenter hosts must share credentials.
+Exporter scrapes a single vCenter host when /metrics path is used. Multiple vCenter hosts can be scraped using /probe, with optional named modules for different credentials and VMware settings.
 
 ### Settings 
 
@@ -44,5 +44,44 @@ The options available are:
 | -vmware.username | Username to login to vCenter server |
 | -vmware.vcenter | vCenter server address in host:port format. This is not the vCenter Management Console |
 
+### Modules
+
+The existing flat YAML configuration remains supported. Add `modules` to define per-environment VMware settings:
+
+```yaml
+vmware.username: shared-user
+vmware.insecureTLS: false
+modules:
+  dev:
+    vmware.username: dev-user
+    vmware.password: dev-password
+    vmware.insecureTLS: true
+  prod:
+    vmware.username: prod-user
+    vmware.password: prod-password
+```
+
+Keep configuration files containing passwords appropriately protected. Modules can override `vmware.username`, `vmware.password`, `vmware.vcenter`, `vmware.schema`, `vmware.insecureTLS`, `vmware.interval`, and `vmware.granularity`. Other settings, including collector selection, remain global. Each module inherits the effective global VMware settings (environment, then flat file, then command-line flags), and explicitly specified module values take precedence. Module intervals must exceed 2 seconds and granularity must be positive.
+
+`/probe?target=vcenter.example.com&module=dev` uses the `dev` settings. The required `target` parameter overrides the module's `vmware.vcenter`. If `module` is omitted, `default` is used; an unknown module returns HTTP 400. An optional `default` module can override global VMware settings for both `/metrics` and default `/probe` scrapes. Without one, the global settings are the default.
+
+For example, configure Prometheus to pass a module and route target addresses to the exporter:
+
+```yaml
+scrape_configs:
+  - job_name: vmware-dev
+    metrics_path: /probe
+    params:
+      module: [dev]
+    static_configs:
+      - targets: [vcenter-dev.example.com]
+    relabel_configs:
+      - source_labels: [__address__]
+        target_label: __param_target
+      - source_labels: [__param_target]
+        target_label: instance
+      - target_label: __address__
+        replacement: vmware-exporter:9169
+```
 
 The esxcli collectors are a very specific use case that probably is not going to be needed by anyone. Left the code in here as an example on how custom information can be collected using esxcli command tool remotely via vCenter SOAP API 

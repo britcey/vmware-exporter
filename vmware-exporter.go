@@ -2,9 +2,11 @@ package main
 
 import (
 	"flag"
+	"fmt"
 	"net/http"
 	"os"
 
+	"github.com/prezhdarov/prometheus-exporter/pkg/collector"
 	"github.com/prezhdarov/prometheus-exporter/pkg/config"
 	"github.com/prezhdarov/prometheus-exporter/pkg/exporter"
 	vmware "github.com/prezhdarov/vmware-exporter/vmware/api"
@@ -49,20 +51,23 @@ func main() {
 
 	flag.CommandLine.SetOutput(os.Stdout)
 	flag.Usage = usage
-	config.Parse()
+	modules, err := parseConfiguration(flag.CommandLine, os.Args[1:])
+	if err != nil {
+		_, _ = fmt.Fprintln(os.Stderr, err)
+		os.Exit(1)
+	}
 
 	logger := promslog.New(config.SetLogger(logFormat, logLevel))
 
 	logger.Debug("exporter target setting", "disabled", *disableExporterTarget)
 
 	vmware.Load(logger)
+	collector.RegisterAPI(vmware.NewAPIWithConfig(modules["default"]))
 
 	vmwareCollectors.Load(logger)
 
 	http.Handle("/metrics", exporter.CreateHandler(!*disableExporterMetrics, *disableExporterTarget, *maxRequests, namespace, logger))
-	http.HandleFunc("/probe", func(w http.ResponseWriter, r *http.Request) {
-		exporter.CreateHandleFunc(w, r, namespace, "", logger)
-	})
+	http.HandleFunc("/probe", probeHandler(modules, logger))
 	http.HandleFunc("/", func(w http.ResponseWriter, _ *http.Request) {
 		if _, err := w.Write([]byte(`
 			<head><title>VMware vSphere Exporter</title></head>
