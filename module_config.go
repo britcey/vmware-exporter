@@ -80,12 +80,11 @@ func parseConfiguration(fs *flag.FlagSet, args []string) (map[string]vmware.Conf
 		return nil, fmt.Errorf("invalid envflag.enable")
 	}
 	if enabled {
-		prefix := fs.Lookup("envflag.prefix").Value.String()
 		fs.VisitAll(func(f *flag.Flag) {
 			if configErr != nil || set[f.Name] {
 				return
 			}
-			name := prefix + strings.ReplaceAll(f.Name, ".", "_")
+			name := fs.Lookup("envflag.prefix").Value.String() + strings.ReplaceAll(f.Name, ".", "_")
 			if value, ok := os.LookupEnv(name); ok {
 				if err := fs.Set(f.Name, value); err != nil {
 					configErr = fmt.Errorf("invalid environment value for %q", name)
