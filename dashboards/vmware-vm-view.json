@@ -99,7 +99,7 @@
               "uid": "${datasource}"
             },
             "editorMode": "code",
-            "expr": "vmware_vm_cpu_corecount{vcenter=~\"$vcenter\", vmmo=~\"$vmmo\"}",
+            "expr": "vmware_vm_cpus{instance=~\"$vcenter\", vm_id=~\"$vmmo\"}",
             "interval": "20s",
             "legendFormat": "{{vm}}",
             "range": true,
@@ -176,7 +176,7 @@
               "uid": "${datasource}"
             },
             "editorMode": "code",
-            "expr": "vmware_vm_cpu_usagemhz_average{vcenter=~\"$vcenter\", vmmo=~\"$vmmo\"} / \n(\n  scalar(vmware_host_cpu_capacity{vcenter=~\"$vcenter\", hostmo=~\"$hostmo\"}) *\n  scalar(vmware_vm_cpu_corecount{vcenter=~\"$vcenter\", vmmo=~\"$vmmo\"})\n) \n* 100\n",
+            "expr": "vmware_vm_cpu_usage_hertz{instance=~\"$vcenter\", vm_id=~\"$vmmo\"} / \n(\n  scalar(vmware_host_cpu_frequency_hertz{instance=~\"$vcenter\", host_id=~\"$hostmo\"}) *\n  scalar(vmware_vm_cpus{instance=~\"$vcenter\", vm_id=~\"$vmmo\"})\n) \n* 100\n",
             "interval": "20s",
             "legendFormat": "__auto",
             "range": true,
@@ -253,7 +253,7 @@
               "uid": "${datasource}"
             },
             "editorMode": "code",
-            "expr": "scalar(\n    vmware_vm_mem_active_average{vcenter=~\"$vcenter\", vmmo=~\"$vmmo\"}\n) / \n(\n    vmware_vm_mem_capacity{vcenter=~\"$vcenter\", vmmo=~\"$vmmo\"} * 1024\n)\n* 100\n",
+            "expr": "scalar(\n    vmware_vm_memory_active_bytes{instance=~\"$vcenter\", vm_id=~\"$vmmo\"}\n) / \n(\n    vmware_vm_memory_capacity_bytes{instance=~\"$vcenter\", vm_id=~\"$vmmo\"}\n)\n* 100\n",
             "interval": "20s",
             "legendFormat": "{{vm}}",
             "range": true,
@@ -321,7 +321,7 @@
               "uid": "${datasource}"
             },
             "editorMode": "code",
-            "expr": "vmware_vm_cpu_usagemhz_average{vcenter=~\"$vcenter\", vmmo=~\"$vmmo\"} * 1000 * 1000",
+            "expr": "vmware_vm_cpu_usage_hertz{instance=~\"$vcenter\", vm_id=~\"$vmmo\"}",
             "interval": "20s",
             "legendFormat": "{{vm}}",
             "range": true,
@@ -396,7 +396,7 @@
               "uid": "${datasource}"
             },
             "editorMode": "code",
-            "expr": "vmware_vm_cpu_demand_average{vcenter=~\"$vcenter\", vmmo=~\"$vmmo\"} / \nvmware_vm_cpu_entitlement_latest{vcenter=~\"$vcenter\", vmmo=~\"$vmmo\"}",
+            "expr": "vmware_vm_cpu_demand_hertz{instance=~\"$vcenter\", vm_id=~\"$vmmo\"} / \nvmware_vm_cpu_entitlement_hertz{instance=~\"$vcenter\", vm_id=~\"$vmmo\"}",
             "interval": "20s",
             "legendFormat": "{{vm}}",
             "range": true,
@@ -473,7 +473,7 @@
               "uid": "${datasource}"
             },
             "editorMode": "code",
-            "expr": "vmware_vm_cpu_latency_average{vcenter=~\"$vcenter\", vmmo=~\"$vmmo\"} / 100 ",
+            "expr": "vmware_vm_cpu_latency_ratio{instance=~\"$vcenter\", vm_id=~\"$vmmo\"} * 100 ",
             "interval": "20s",
             "legendFormat": "{{vm}}",
             "range": true,
@@ -540,7 +540,7 @@
               "uid": "${datasource}"
             },
             "editorMode": "code",
-            "expr": "vmware_vm_datastore_capacity_used{vcenter=~\"$vcenter\", vmmo=~\"$vmmo\"}",
+            "expr": "vmware_vm_datastore_used_bytes{instance=~\"$vcenter\", vm_id=~\"$vmmo\"}",
             "interval": "20s",
             "legendFormat": "{{vm}}",
             "range": true,
@@ -564,7 +564,7 @@
               {
                 "targetBlank": true,
                 "title": "Details",
-                "url": "/d/nfvVMwhoV/host-view?${__url_time_range}&${datasource:queryparam}&${job:queryparam}&${vcenter:queryparam}&${datacenter:queryparam}&${dcmo:queryparam}&${dchostfolder:queryparam}&${computemo:queryparam}&${cluster:queryparam}&${clustermo:queryparam}&var-host=${__data.fields.host}&var-hostmo=${__data.fields.hostmo}"
+                "url": "/d/nfvVMwhoV/host-view?${__url_time_range}&${datasource:queryparam}&${job:queryparam}&${vcenter:queryparam}&${datacenter:queryparam}&${dcmo:queryparam}&${computemo:queryparam}&${cluster:queryparam}&${clustermo:queryparam}&var-host=${__data.fields.host}&var-hostmo=${__data.fields.host_id}"
               }
             ],
             "mappings": [],
@@ -614,7 +614,7 @@
             },
             "editorMode": "code",
             "exemplar": false,
-            "expr": "vmware_host_info{vcenter=~\"$vcenter\", hostmo=~\"$hostmo\"}  ",
+            "expr": "vmware_host_info{instance=~\"$vcenter\", host_id=~\"$hostmo\"}  ",
             "format": "table",
             "instant": true,
             "interval": "20s",
@@ -647,7 +647,7 @@
                 }
               ]
             },
-            "unit": "mbytes"
+            "unit": "bytes"
           },
           "overrides": []
         },
@@ -682,7 +682,7 @@
               "uid": "${datasource}"
             },
             "editorMode": "code",
-            "expr": "vmware_vm_mem_capacity{vcenter=~\"$vcenter\", vmmo=~\"$vmmo\"}",
+            "expr": "vmware_vm_memory_capacity_bytes{instance=~\"$vcenter\", vm_id=~\"$vmmo\"}",
             "interval": "20s",
             "legendFormat": "{{vm}}",
             "range": true,
@@ -715,7 +715,7 @@
                 }
               ]
             },
-            "unit": "kbytes"
+            "unit": "bytes"
           },
           "overrides": []
         },
@@ -750,7 +750,7 @@
               "uid": "${datasource}"
             },
             "editorMode": "code",
-            "expr": "vmware_vm_mem_active_average{vcenter=~\"$vcenter\", vmmo=~\"$vmmo\"}",
+            "expr": "vmware_vm_memory_active_bytes{instance=~\"$vcenter\", vm_id=~\"$vmmo\"}",
             "interval": "20s",
             "legendFormat": "{{vm}}",
             "range": true,
@@ -818,7 +818,7 @@
             },
             "editorMode": "code",
             "exemplar": false,
-            "expr": "vmware_vm_sys_uptime_latest{vcenter=~\"$vcenter\", vmmo=~\"$vmmo\"}  ",
+            "expr": "vmware_vm_uptime_seconds{instance=~\"$vcenter\", vm_id=~\"$vmmo\"}  ",
             "format": "time_series",
             "instant": false,
             "interval": "20s",
@@ -921,7 +921,7 @@
               "uid": "${datasource}"
             },
             "editorMode": "code",
-            "expr": "vmware_vm_cpu_usagemhz_average{vcenter=~\"$vcenter\", vmmo=~\"$vmmo\"} / \n(\n  scalar(\n    vmware_host_cpu_capacity{vcenter=~\"$vcenter\", hostmo=~\"$hostmo\"}\n  ) *\n  scalar(\n    vmware_vm_cpu_corecount{vcenter=~\"$vcenter\", vmmo=~\"$vmmo\"}\n  )\n) \n* 100",
+            "expr": "vmware_vm_cpu_usage_hertz{instance=~\"$vcenter\", vm_id=~\"$vmmo\"} / \n(\n  scalar(\n    vmware_host_cpu_frequency_hertz{instance=~\"$vcenter\", host_id=~\"$hostmo\"}\n  ) *\n  scalar(\n    vmware_vm_cpus{instance=~\"$vcenter\", vm_id=~\"$vmmo\"}\n  )\n) \n* 100",
             "interval": "20s",
             "legendFormat": "Usage",
             "range": true,
@@ -933,7 +933,7 @@
               "uid": "${datasource}"
             },
             "editorMode": "code",
-            "expr": "vmware_vm_cpu_latency_average{vcenter=~\"$vcenter\", vmmo=~\"$vmmo\"} / 100",
+            "expr": "vmware_vm_cpu_latency_ratio{instance=~\"$vcenter\", vm_id=~\"$vmmo\"} * 100",
             "hide": false,
             "interval": "20s",
             "legendFormat": "Latency",
@@ -946,7 +946,7 @@
               "uid": "${datasource}"
             },
             "editorMode": "code",
-            "expr": "(\n    scalar(\n        vmware_vm_cpu_ready_summation{vcenter=~\"$vcenter\", vmmo=~\"$vmmo\"} \n    ) / (20 * 1000)\n) /\nvmware_vm_cpu_corecount{vcenter=~\"$vcenter\", vmmo=~\"$vmmo\"} * 100",
+            "expr": "scalar(\n    vmware_vm_cpu_ready_ratio{instance=~\"$vcenter\", vm_id=~\"$vmmo\"} \n) /\nvmware_vm_cpus{instance=~\"$vcenter\", vm_id=~\"$vmmo\"} * 100",
             "hide": false,
             "interval": "20s",
             "legendFormat": "Ready",
@@ -959,7 +959,7 @@
               "uid": "${datasource}"
             },
             "editorMode": "code",
-            "expr": "(\n    vmware_vm_cpu_costop_summation{vcenter=~\"$vcenter\", vmmo=~\"$vmmo\"} \n    / (20 * 1000)\n) * 100",
+            "expr": "vmware_vm_cpu_costop_ratio{instance=~\"$vcenter\", vm_id=~\"$vmmo\"} * 100",
             "hide": false,
             "interval": "20s",
             "legendFormat": "Costop",
@@ -972,7 +972,7 @@
               "uid": "${datasource}"
             },
             "editorMode": "code",
-            "expr": "vmware_host_cpu_capacity{vcenter=~\"$vcenter\", hostmo=~\"$hostmo\"} * 1000 * 1000",
+            "expr": "vmware_host_cpu_frequency_hertz{instance=~\"$vcenter\", host_id=~\"$hostmo\"}",
             "hide": true,
             "interval": "20s",
             "legendFormat": "Usage MHz",
@@ -985,7 +985,7 @@
               "uid": "${datasource}"
             },
             "editorMode": "code",
-            "expr": "vmware_vm_cpu_usagemhz_average{vcenter=~\"$vcenter\", vmmo=~\"$vmmo\"} * 1000 * 1000",
+            "expr": "vmware_vm_cpu_usage_hertz{instance=~\"$vcenter\", vm_id=~\"$vmmo\"}",
             "hide": true,
             "interval": "20s",
             "legendFormat": "MHz Used",
@@ -1111,7 +1111,7 @@
               "uid": "${datasource}"
             },
             "editorMode": "code",
-            "expr": "scalar(\nvmware_vm_mem_consumed_average{vcenter=~\"$vcenter\", vmmo=~\"$vmmo\"}\n) / \n(\n    vmware_vm_mem_capacity{vcenter=~\"$vcenter\", vmmo=~\"$vmmo\"} * 1024\n)\n* 100",
+            "expr": "scalar(\nvmware_vm_memory_consumed_bytes{instance=~\"$vcenter\", vm_id=~\"$vmmo\"}\n) / \n(\n    vmware_vm_memory_capacity_bytes{instance=~\"$vcenter\", vm_id=~\"$vmmo\"}\n)\n* 100",
             "interval": "20s",
             "legendFormat": "Consumed",
             "range": true,
@@ -1123,7 +1123,7 @@
               "uid": "${datasource}"
             },
             "editorMode": "code",
-            "expr": "scalar(\n    vmware_vm_mem_active_average{vcenter=~\"$vcenter\", vmmo=~\"$vmmo\"}\n) / \n(\n    vmware_vm_mem_capacity{vcenter=~\"$vcenter\", vmmo=~\"$vmmo\"} * 1024\n)\n* 100",
+            "expr": "scalar(\n    vmware_vm_memory_active_bytes{instance=~\"$vcenter\", vm_id=~\"$vmmo\"}\n) / \n(\n    vmware_vm_memory_capacity_bytes{instance=~\"$vcenter\", vm_id=~\"$vmmo\"}\n)\n* 100",
             "hide": false,
             "interval": "20s",
             "legendFormat": "Active",
@@ -1136,7 +1136,7 @@
               "uid": "${datasource}"
             },
             "editorMode": "code",
-            "expr": "scalar(\n    vmware_vm_mem_entitlement_average{vcenter=~\"$vcenter\", vmmo=~\"$vmmo\"}\n) / \n(\n    vmware_vm_mem_capacity{vcenter=~\"$vcenter\", vmmo=~\"$vmmo\"} * 1024\n)\n* 100",
+            "expr": "scalar(\n    vmware_vm_memory_entitlement_bytes{instance=~\"$vcenter\", vm_id=~\"$vmmo\"}\n) / \n(\n    vmware_vm_memory_capacity_bytes{instance=~\"$vcenter\", vm_id=~\"$vmmo\"}\n)\n* 100",
             "hide": true,
             "interval": "20s",
             "legendFormat": "Entitlement",
@@ -1149,7 +1149,7 @@
               "uid": "${datasource}"
             },
             "editorMode": "code",
-            "expr": "scalar(\n    vmware_vm_mem_shared_average{vcenter=~\"$vcenter\", vmmo=~\"$vmmo\"}\n) / \n(\n    vmware_vm_mem_capacity{vcenter=~\"$vcenter\", vmmo=~\"$vmmo\"} * 1024\n)\n* 100",
+            "expr": "scalar(\n    vmware_vm_memory_shared_bytes{instance=~\"$vcenter\", vm_id=~\"$vmmo\"}\n) / \n(\n    vmware_vm_memory_capacity_bytes{instance=~\"$vcenter\", vm_id=~\"$vmmo\"}\n)\n* 100",
             "hide": false,
             "interval": "20s",
             "legendFormat": "Shared",
@@ -1162,7 +1162,7 @@
               "uid": "${datasource}"
             },
             "editorMode": "code",
-            "expr": "scalar(\n    vmware_vm_mem_vmmemctl_average{vcenter=~\"$vcenter\", vmmo=~\"$vmmo\"} \n) / \n(\n    vmware_vm_mem_capacity{vcenter=~\"$vcenter\", vmmo=~\"$vmmo\"} * 1024\n)\n* 100",
+            "expr": "scalar(\n    vmware_vm_memory_ballooned_bytes{instance=~\"$vcenter\", vm_id=~\"$vmmo\"} \n) / \n(\n    vmware_vm_memory_capacity_bytes{instance=~\"$vcenter\", vm_id=~\"$vmmo\"}\n)\n* 100",
             "hide": false,
             "interval": "20s",
             "legendFormat": "Ballooned",
@@ -1175,7 +1175,7 @@
               "uid": "${datasource}"
             },
             "editorMode": "code",
-            "expr": "scalar(\n    vmware_vm_mem_swapped_average{vcenter=~\"$vcenter\", vmmo=~\"$vmmo\"} \n) / \n(\n    vmware_vm_mem_capacity{vcenter=~\"$vcenter\", vmmo=~\"$vmmo\"} * 1024\n)\n* 100",
+            "expr": "scalar(\n    vmware_vm_memory_swapped_bytes{instance=~\"$vcenter\", vm_id=~\"$vmmo\"} \n) / \n(\n    vmware_vm_memory_capacity_bytes{instance=~\"$vcenter\", vm_id=~\"$vmmo\"}\n)\n* 100",
             "hide": false,
             "interval": "20s",
             "legendFormat": "Swapped",
@@ -1273,7 +1273,7 @@
               "uid": "${datasource}"
             },
             "editorMode": "code",
-            "expr": "label_replace(\n  (vmware_vm_net_bytesRx_average{vcenter=~\"$vcenter\", vmmo=~\"$vmmo\", pfinstance!~\"vmnic.*|^vusb.*\"} * 8192),\n  \"nic\", \"vNIC$1\", \"pfinstance\", \".*([0-9]{1}$)\"\n)",
+            "expr": "label_replace(\n  (vmware_vm_network_receive_bytes_per_second{instance=~\"$vcenter\", vm_id=~\"$vmmo\", interface!~\"vmnic.*|^vusb.*\"} * 8),\n  \"nic\", \"vNIC$1\", \"interface\", \".*([0-9]{1}$)\"\n)",
             "interval": "20s",
             "legendFormat": "rx: {{nic}} ",
             "range": true,
@@ -1285,7 +1285,7 @@
               "uid": "${datasource}"
             },
             "editorMode": "code",
-            "expr": "label_replace(\n  (vmware_vm_net_bytesTx_average{vcenter=~\"$vcenter\", vmmo=~\"$vmmo\", pfinstance!~\"vmnic.*|^vusb.*\"} * -8192),\n  \"nic\", \"vNIC$1\", \"pfinstance\", \".*([0-9]{1}$)\"\n)",
+            "expr": "label_replace(\n  (vmware_vm_network_transmit_bytes_per_second{instance=~\"$vcenter\", vm_id=~\"$vmmo\", interface!~\"vmnic.*|^vusb.*\"} * -8),\n  \"nic\", \"vNIC$1\", \"interface\", \".*([0-9]{1}$)\"\n)",
             "hide": false,
             "interval": "20s",
             "legendFormat": "tx: {{nic}}",
@@ -1349,7 +1349,7 @@
                 }
               ]
             },
-            "unit": "ms"
+            "unit": "s"
           },
           "overrides": []
         },
@@ -1383,9 +1383,9 @@
               "uid": "${datasource}"
             },
             "editorMode": "code",
-            "expr": "vmware_vm_datastore_totalReadLatency_average{vcenter=~\"$vcenter\", vmmo=~\"$vmmo\"} * \non (pfinstance) group_left(ds)\nvmware_datastore_info{vcenter=~\"$vcenter\"}",
+            "expr": "vmware_vm_datastore_read_latency_seconds{instance=~\"$vcenter\", vm_id=~\"$vmmo\"} * \non (instance, datastore_uuid) group_left(datastore)\nvmware_datastore_info{instance=~\"$vcenter\"}",
             "interval": "20s",
-            "legendFormat": "read: {{ds}} ",
+            "legendFormat": "read: {{datastore}} ",
             "range": true,
             "refId": "read"
           },
@@ -1395,10 +1395,10 @@
               "uid": "${datasource}"
             },
             "editorMode": "code",
-            "expr": "vmware_vm_datastore_totalWriteLatency_average{vcenter=~\"$vcenter\", vmmo=~\"$vmmo\"} * \non (pfinstance) group_left(ds)\nvmware_datastore_info{vcenter=~\"$vcenter\"} * -1",
+            "expr": "vmware_vm_datastore_write_latency_seconds{instance=~\"$vcenter\", vm_id=~\"$vmmo\"} * \non (instance, datastore_uuid) group_left(datastore)\nvmware_datastore_info{instance=~\"$vcenter\"} * -1",
             "hide": false,
             "interval": "20s",
-            "legendFormat": "write: {{ds}}",
+            "legendFormat": "write: {{datastore}}",
             "range": true,
             "refId": "write"
           }
@@ -1459,7 +1459,7 @@
                 }
               ]
             },
-            "unit": "KiBs"
+            "unit": "binBps"
           },
           "overrides": []
         },
@@ -1493,9 +1493,9 @@
               "uid": "${datasource}"
             },
             "editorMode": "code",
-            "expr": "vmware_vm_datastore_read_average{vcenter=~\"$vcenter\", vmmo=~\"$vmmo\"} * \non (pfinstance) group_left(ds)\nvmware_datastore_info{vcenter=~\"$vcenter\"}",
+            "expr": "vmware_vm_datastore_read_bytes_per_second{instance=~\"$vcenter\", vm_id=~\"$vmmo\"} * \non (instance, datastore_uuid) group_left(datastore)\nvmware_datastore_info{instance=~\"$vcenter\"}",
             "interval": "20s",
-            "legendFormat": "read: {{ds}} ",
+            "legendFormat": "read: {{datastore}} ",
             "range": true,
             "refId": "read"
           },
@@ -1505,10 +1505,10 @@
               "uid": "${datasource}"
             },
             "editorMode": "code",
-            "expr": "vmware_vm_datastore_write_average{vcenter=~\"$vcenter\", vmmo=~\"$vmmo\"} * \non (pfinstance) group_left(ds)\nvmware_datastore_info{vcenter=~\"$vcenter\"} * -1",
+            "expr": "vmware_vm_datastore_write_bytes_per_second{instance=~\"$vcenter\", vm_id=~\"$vmmo\"} * \non (instance, datastore_uuid) group_left(datastore)\nvmware_datastore_info{instance=~\"$vcenter\"} * -1",
             "hide": false,
             "interval": "20s",
-            "legendFormat": "write: {{ds}}",
+            "legendFormat": "write: {{datastore}}",
             "range": true,
             "refId": "write"
           }
@@ -1603,9 +1603,9 @@
               "uid": "${datasource}"
             },
             "editorMode": "code",
-            "expr": "vmware_vm_datastore_numberReadAveraged_average{vcenter=~\"$vcenter\", vmmo=~\"$vmmo\"} * \non (pfinstance) group_left(ds)\nvmware_datastore_info{vcenter=~\"$vcenter\"}",
+            "expr": "vmware_vm_datastore_read_ops_per_second{instance=~\"$vcenter\", vm_id=~\"$vmmo\"} * \non (instance, datastore_uuid) group_left(datastore)\nvmware_datastore_info{instance=~\"$vcenter\"}",
             "interval": "20s",
-            "legendFormat": "read: {{ds}} ",
+            "legendFormat": "read: {{datastore}} ",
             "range": true,
             "refId": "read"
           },
@@ -1615,10 +1615,10 @@
               "uid": "${datasource}"
             },
             "editorMode": "code",
-            "expr": "vmware_vm_datastore_numberWriteAveraged_average{vcenter=~\"$vcenter\", vmmo=~\"$vmmo\"} * \non (pfinstance) group_left(ds)\nvmware_datastore_info{vcenter=~\"$vcenter\"} * -1",
+            "expr": "vmware_vm_datastore_write_ops_per_second{instance=~\"$vcenter\", vm_id=~\"$vmmo\"} * \non (instance, datastore_uuid) group_left(datastore)\nvmware_datastore_info{instance=~\"$vcenter\"} * -1",
             "hide": false,
             "interval": "20s",
-            "legendFormat": "write: {{ds}}",
+            "legendFormat": "write: {{datastore}}",
             "range": true,
             "refId": "write"
           }
@@ -1692,7 +1692,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "definition": "label_values(vmware_vcenter_info{job=\"$job\"},vcenter)",
+          "definition": "label_values(vmware_vcenter_info{job=\"$job\"},instance)",
           "hide": 0,
           "includeAll": false,
           "label": "vCenter",
@@ -1700,7 +1700,7 @@
           "name": "vcenter",
           "options": [],
           "query": {
-            "query": "label_values(vmware_vcenter_info{job=\"$job\"},vcenter)",
+            "query": "label_values(vmware_vcenter_info{job=\"$job\"},instance)",
             "refId": "StandardVariableQuery"
           },
           "refresh": 2,
@@ -1720,7 +1720,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "definition": "label_values(vmware_datacenter_info{vcenter=~\"$vcenter\"},dc)",
+          "definition": "label_values(vmware_datacenter_info{instance=~\"$vcenter\"},datacenter)",
           "hide": 0,
           "includeAll": false,
           "label": "Datacenter",
@@ -1728,7 +1728,7 @@
           "name": "datacenter",
           "options": [],
           "query": {
-            "query": "label_values(vmware_datacenter_info{vcenter=~\"$vcenter\"},dc)",
+            "query": "label_values(vmware_datacenter_info{instance=~\"$vcenter\"},datacenter)",
             "refId": "StandardVariableQuery"
           },
           "refresh": 2,
@@ -1747,7 +1747,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "definition": "label_values(vmware_datacenter_info{vcenter=~\"$vcenter\", dc=~\"$datacenter\"},dcmo)",
+          "definition": "label_values(vmware_datacenter_info{instance=~\"$vcenter\", datacenter=~\"$datacenter\"},datacenter_id)",
           "hide": 2,
           "includeAll": true,
           "label": "",
@@ -1755,7 +1755,7 @@
           "name": "dcmo",
           "options": [],
           "query": {
-            "query": "label_values(vmware_datacenter_info{vcenter=~\"$vcenter\", dc=~\"$datacenter\"},dcmo)",
+            "query": "label_values(vmware_datacenter_info{instance=~\"$vcenter\", datacenter=~\"$datacenter\"},datacenter_id)",
             "refId": "StandardVariableQuery"
           },
           "refresh": 2,
@@ -1774,34 +1774,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "definition": "label_values(vmware_folder_info{vcenter=~\"$vcenter\", dcmo=~\"$dcmo\", dc=\"host\"},foldermo)",
-          "hide": 2,
-          "includeAll": true,
-          "label": "",
-          "multi": false,
-          "name": "dchostfolder",
-          "options": [],
-          "query": {
-            "query": "label_values(vmware_folder_info{vcenter=~\"$vcenter\", dcmo=~\"$dcmo\", dc=\"host\"},foldermo)",
-            "refId": "StandardVariableQuery"
-          },
-          "refresh": 2,
-          "regex": "",
-          "skipUrlSync": false,
-          "sort": 0,
-          "type": "query"
-        },
-        {
-          "current": {
-            "selected": false,
-            "text": "All",
-            "value": "$__all"
-          },
-          "datasource": {
-            "type": "prometheus",
-            "uid": "${datasource}"
-          },
-          "definition": "label_values(vmware_compute_info{vcenter=~\"$vcenter\", foldermo=~\"$dchostfolder\"}, cmo)",
+          "definition": "label_values(vmware_compute_info{instance=~\"$vcenter\", datacenter_id=~\"$dcmo\"}, compute_id)",
           "hide": 2,
           "includeAll": true,
           "label": "",
@@ -1809,7 +1782,7 @@
           "name": "computemo",
           "options": [],
           "query": {
-            "query": "label_values(vmware_compute_info{vcenter=~\"$vcenter\", foldermo=~\"$dchostfolder\"}, cmo)",
+            "query": "label_values(vmware_compute_info{instance=~\"$vcenter\", datacenter_id=~\"$dcmo\"}, compute_id)",
             "refId": "StandardVariableQuery"
           },
           "refresh": 2,
@@ -1829,7 +1802,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "definition": "label_values(vmware_cluster_info{vcenter=~\"$vcenter\", foldermo=~\"$dchostfolder\"},vmwcluster)",
+          "definition": "label_values(vmware_cluster_info{instance=~\"$vcenter\", datacenter_id=~\"$dcmo\"},cluster)",
           "hide": 0,
           "includeAll": false,
           "label": "Cluster",
@@ -1837,7 +1810,7 @@
           "name": "cluster",
           "options": [],
           "query": {
-            "query": "label_values(vmware_cluster_info{vcenter=~\"$vcenter\", foldermo=~\"$dchostfolder\"},vmwcluster)",
+            "query": "label_values(vmware_cluster_info{instance=~\"$vcenter\", datacenter_id=~\"$dcmo\"},cluster)",
             "refId": "StandardVariableQuery"
           },
           "refresh": 2,
@@ -1856,7 +1829,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "definition": "label_values(vmware_cluster_info{vcenter=~\"$vcenter\", foldermo=~\"$dchostfolder\", vmwcluster=~\"$cluster\"}, cmo)",
+          "definition": "label_values(vmware_cluster_info{instance=~\"$vcenter\", datacenter_id=~\"$dcmo\", cluster=~\"$cluster\"}, compute_id)",
           "hide": 2,
           "includeAll": true,
           "label": "",
@@ -1864,7 +1837,7 @@
           "name": "clustermo",
           "options": [],
           "query": {
-            "query": "label_values(vmware_cluster_info{vcenter=~\"$vcenter\", foldermo=~\"$dchostfolder\", vmwcluster=~\"$cluster\"}, cmo)",
+            "query": "label_values(vmware_cluster_info{instance=~\"$vcenter\", datacenter_id=~\"$dcmo\", cluster=~\"$cluster\"}, compute_id)",
             "refId": "StandardVariableQuery"
           },
           "refresh": 2,
@@ -1883,7 +1856,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "definition": "label_values(vmware_host_info{vcenter=~\"$vcenter\", cmo=~\"$computemo|$clustermo\"}, hostmo)",
+          "definition": "label_values(vmware_host_info{instance=~\"$vcenter\", compute_id=~\"$computemo|$clustermo\"}, host_id)",
           "hide": 2,
           "includeAll": true,
           "label": "",
@@ -1891,7 +1864,7 @@
           "name": "hostmolist",
           "options": [],
           "query": {
-            "query": "label_values(vmware_host_info{vcenter=~\"$vcenter\", cmo=~\"$computemo|$clustermo\"}, hostmo)",
+            "query": "label_values(vmware_host_info{instance=~\"$vcenter\", compute_id=~\"$computemo|$clustermo\"}, host_id)",
             "refId": "StandardVariableQuery"
           },
           "refresh": 2,
@@ -1911,7 +1884,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "definition": "label_values(vmware_vm_info{vcenter=~\"$vcenter\", hostmo=~\"$hostmolist\"}, vm)",
+          "definition": "label_values(vmware_vm_info{instance=~\"$vcenter\", host_id=~\"$hostmolist\"}, vm)",
           "hide": 0,
           "includeAll": false,
           "label": "VirtualMachine",
@@ -1919,7 +1892,7 @@
           "name": "vm",
           "options": [],
           "query": {
-            "query": "label_values(vmware_vm_info{vcenter=~\"$vcenter\", hostmo=~\"$hostmolist\"}, vm)",
+            "query": "label_values(vmware_vm_info{instance=~\"$vcenter\", host_id=~\"$hostmolist\"}, vm)",
             "refId": "StandardVariableQuery"
           },
           "refresh": 2,
@@ -1939,7 +1912,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "definition": "label_values(vmware_vm_info{vcenter=~\"$vcenter\", hostmo=~\"$hostmolist\", vm=~\"$vm\"}, vmmo)",
+          "definition": "label_values(vmware_vm_info{instance=~\"$vcenter\", host_id=~\"$hostmolist\", vm=~\"$vm\"}, vm_id)",
           "hide": 2,
           "includeAll": false,
           "label": "",
@@ -1947,7 +1920,7 @@
           "name": "vmmo",
           "options": [],
           "query": {
-            "query": "label_values(vmware_vm_info{vcenter=~\"$vcenter\", hostmo=~\"$hostmolist\", vm=~\"$vm\"}, vmmo)",
+            "query": "label_values(vmware_vm_info{instance=~\"$vcenter\", host_id=~\"$hostmolist\", vm=~\"$vm\"}, vm_id)",
             "refId": "StandardVariableQuery"
           },
           "refresh": 2,
@@ -1967,7 +1940,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "definition": "label_values(vmware_vm_info{vcenter=~\"$vcenter\", vmmo=~\"$vmmo\", vm=~\"$vm\"}, hostmo)",
+          "definition": "label_values(vmware_vm_info{instance=~\"$vcenter\", vm_id=~\"$vmmo\", vm=~\"$vm\"}, host_id)",
           "hide": 2,
           "includeAll": false,
           "label": "",
@@ -1975,7 +1948,7 @@
           "name": "hostmo",
           "options": [],
           "query": {
-            "query": "label_values(vmware_vm_info{vcenter=~\"$vcenter\", vmmo=~\"$vmmo\", vm=~\"$vm\"}, hostmo)",
+            "query": "label_values(vmware_vm_info{instance=~\"$vcenter\", vm_id=~\"$vmmo\", vm=~\"$vm\"}, host_id)",
             "refId": "StandardVariableQuery"
           },
           "refresh": 2,

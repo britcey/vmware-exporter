@@ -12,3 +12,8 @@ env.bak/
 venv.bak/
 vendor/
 vmware-exporter
+bin/
+
+# Local configuration, which holds credentials
+vmware.yml
+vcenter-password
