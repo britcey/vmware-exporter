@@ -2,19 +2,19 @@ package vmware
 
 import (
 	"context"
-	"crypto/tls"
 	"errors"
 	"flag"
 	"fmt"
-	"io"
 	"log/slog"
-	"net/http"
 	"net/url"
+	"slices"
+	"strings"
 	"time"
 
 	"github.com/prezhdarov/prometheus-exporter/pkg/collector"
 
 	"github.com/vmware/govmomi/performance"
+	"github.com/vmware/govmomi/session"
 	"github.com/vmware/govmomi/session/cache"
 	"github.com/vmware/govmomi/view"
 	"github.com/vmware/govmomi/vim25"
@@ -27,14 +27,14 @@ var (
 	vCenter       = flag.String("vmware.vcenter", "", "vCenter server address in host:port format. This is not the vCenter Management Console")
 	vmwSchema     = flag.String("vmware.schema", "https", "Use HTTP or HTTPS")
 	vmwTLS        = flag.Bool("vmware.insecureTLS", false, "Trust insecure vCenter TLS (true) or verify (default)")
-	vmwInterval   = flag.Int("vmware.interval", 20, "How often data will be collected. Default is every 20s.")
-	vmGranularity = flag.Int("vmware.granularity", 20, "The frequency of the sampled data. Default is 20s")
-
-	//ldWriteMtx = sync.Mutex{}
+	vmwInterval   = flag.Int("vmware.interval", 20, "How often data will be collected, in seconds. Scrapes time out 2s sooner.")
+	vmGranularity = flag.Int("vmware.granularity", 20, "vCenter performance sampling interval in seconds. Realtime host and VM statistics use 20.")
+	vmwTargets    = flag.String("vmware.allowedTargets", "", "Comma-separated targets that /probe may connect to. Empty allows any target.")
 )
 
 type Config struct {
 	Username, Password, VCenter, Schema string
+	AllowedTargets                      string
 	InsecureTLS                         bool
 	Interval, Granularity               int
 }
@@ -43,7 +43,18 @@ func DefaultConfig() Config {
 	return Config{
 		Username: *vmwUser, Password: *vmwPasswd, VCenter: *vCenter, Schema: *vmwSchema,
 		InsecureTLS: *vmwTLS, Interval: *vmwInterval, Granularity: *vmGranularity,
+		AllowedTargets: *vmwTargets,
 	}
+}
+
+// AllowsTarget reports whether /probe may send these credentials to target.
+func (c Config) AllowsTarget(target string) bool {
+	if c.AllowedTargets == "" {
+		return true
+	}
+	return slices.ContainsFunc(strings.Split(c.AllowedTargets, ","), func(allowed string) bool {
+		return strings.TrimSpace(allowed) == target
+	})
 }
 
 type VMware struct {
@@ -91,154 +102,36 @@ func (vm *VMware) Login(target string, logger *slog.Logger) (map[string]interfac
 
 	loginData["target"] = target
 
-	//Login into REST API (get session key) - this is getting parked for now
-	//if err := restLogin(loginData); err != nil {
-	//	return nil, err
-	//}
-
-	//Login into REST API (get session key)
 	if err := govmomiLoginWithConfig(loginData, cfg); err != nil {
 		return loginData, err
 	}
 
-	//Fill in the REST inventory
-	//if err := vm.inventory(loginData); err != nil {
-
-	//	return nil, err
-
-	//}
-
-	//Here we login using govmomi (I guess)
-
 	return loginData, nil
 }
 
+// Logout ends the vCenter session opened by Login.
 func (vm *VMware) Logout(loginData map[string]interface{}, logger *slog.Logger) error {
-
-	/*
-		url := fmt.Sprintf("%s://%s/api/session", *vmwSchema, loginData["target"].(string))
-
-		statusCode, _, body, err := request("DELETE", url, loginData["headers"].(map[string]string), true)
-		if err != nil {
-			return err
-		}
-
-		if statusCode != 204 {
-			return fmt.Errorf("Login failed with status code: %d, and body %s", statusCode, body)
-		}
-	*/
-
-	return nil
-
+	client, ok := loginData["client"].(*vim25.Client)
+	if !ok {
+		return nil
+	}
+	if cancel, ok := loginData["cancel"].(context.CancelFunc); ok {
+		defer cancel()
+	}
+	return endSession(client, vm.settings())
 }
 
-/*func (vm *VMware) Get(loginData, extraConfig map[string]interface{}) (interface{}, error) {
+// endSession has its own deadline because the scrape context may already have expired.
+func endSession(client *vim25.Client, cfg Config) error {
+	ctx, cancel := context.WithTimeout(context.Background(), time.Duration(cfg.Interval-2)*time.Second)
+	defer cancel()
+	defer client.CloseIdleConnections()
+	return session.NewManager(client).Logout(ctx)
+}
 
-	if extraConfig["type"].(string) == "manager" {
-
-		return vm.restGet(loginData["target"].(string), loginData["session"].(string), loginData["headers"].(map[string]string))
-
-	} else if extraConfig["type"].(string) == "gateway" {
-
-		return f.GetGateway(loginData["target"].(string), loginData["session"].(string), extraConfig["api"].(string), extraConfig["gateways"].(string))
-	}
-
-	return nil, fmt.Errorf("wrong or undefined target type")
-}*/
-
+// Get satisfies collector.ClientAPI. The collectors use the govmomi client returned by Login instead.
 func (vm *VMware) Get(loginData, extraConfig map[string]interface{}, logger *slog.Logger) (interface{}, error) {
-
-	cfg := vm.settings()
-	url := fmt.Sprintf("%s://%s%s", cfg.Schema, loginData["target"], extraConfig["api"])
-
-	_, _, body, err := requestWithConfig("GET", url, loginData["headers"].(map[string]string), false, cfg)
-	if err != nil {
-		return nil, err
-	}
-
-	return &body, nil
-}
-
-// request is where the http magic happens
-func request(method, url string, headers map[string]string, login bool) (int, string, []byte, error) {
-	return requestWithConfig(method, url, headers, login, DefaultConfig())
-}
-
-func requestWithConfig(method, url string, headers map[string]string, login bool, cfg Config) (int, string, []byte, error) {
-	transport := http.DefaultTransport.(*http.Transport).Clone()
-	transport.TLSClientConfig = &tls.Config{InsecureSkipVerify: cfg.InsecureTLS}
-	defer transport.CloseIdleConnections()
-	client := &http.Client{
-		Transport: transport,
-		Timeout:   time.Duration(cfg.Interval-2) * time.Second,
-	}
-
-	req, err := http.NewRequest(method, url, nil)
-	if err != nil {
-		return 0, "", nil, err
-	}
-
-	if login {
-		req.SetBasicAuth(cfg.Username, cfg.Password)
-	}
-
-	for header := range headers {
-		req.Header.Add(header, headers[header])
-	}
-
-	resp, err := client.Do(req)
-	if err != nil {
-		return 0, "", nil, err
-	}
-
-	responseHeaders := resp.Header.Get("cookie")
-
-	// Handle read and close errors explicitly to avoid losing late I/O failures.
-	body, readErr := io.ReadAll(resp.Body)
-	closeErr := resp.Body.Close()
-
-	if readErr != nil {
-		if closeErr != nil {
-			return 0, "", nil, errors.Join(readErr, closeErr)
-		}
-		return 0, "", nil, readErr
-	}
-
-	if closeErr != nil {
-		return 0, "", nil, closeErr
-	}
-
-	return resp.StatusCode, responseHeaders, body, nil
-}
-
-/*
-func restLogin(loginData map[string]interface{}) error {
-
-	url := fmt.Sprintf("%s://%s/api/session", *vmwSchema, loginData["target"].(string))
-	headers := map[string]string{"Content-type": "application/json"}
-
-	statusCode, _, body, err := request("POST", url, headers, true)
-	if err != nil {
-
-		return err
-
-	}
-
-	if statusCode != 201 {
-
-		return fmt.Errorf("Login failed with status code: %d, and body %s", statusCode, body)
-
-	}
-
-	headers["vmware-api-session-id"] = string(body)[1:(len(body) - 1)]
-	loginData["headers"] = headers
-
-	return nil
-}
-*/
-
-func govmomiLogin(loginData map[string]interface{}) error {
-	return govmomiLoginWithConfig(loginData, DefaultConfig())
+	return nil, errors.New("get is not supported")
 }
 
 func govmomiLoginWithConfig(loginData map[string]interface{}, cfg Config) error {
@@ -253,11 +146,11 @@ func govmomiLoginWithConfig(loginData map[string]interface{}, cfg Config) error 
 
 	ctx, cancel := context.WithTimeout(context.Background(), time.Duration(cfg.Interval-2)*time.Second)
 
-	session := &cache.Session{URL: urlx, Insecure: cfg.InsecureTLS, Passthrough: true}
+	sessionCache := &cache.Session{URL: urlx, Insecure: cfg.InsecureTLS, Passthrough: true}
 
 	client := new(vim25.Client)
 
-	err = session.Login(ctx, client, nil)
+	err = sessionCache.Login(ctx, client, nil)
 	if err != nil {
 		cancel()
 		return fmt.Errorf("login err: %s", err)
@@ -271,7 +164,8 @@ func govmomiLoginWithConfig(loginData map[string]interface{}, cfg Config) error 
 	loginData["counters"], err = loginData["perf"].(*performance.Manager).CounterInfoByName(ctx)
 	if err != nil {
 		cancel()
-		return fmt.Errorf("perfman counters err: %s", err)
+		// Logout is never called after a failed Login, so end the session here.
+		return errors.Join(fmt.Errorf("perfman counters err: %s", err), endSession(client, cfg))
 	}
 
 	loginData["cancel"] = cancel
@@ -279,8 +173,8 @@ func govmomiLoginWithConfig(loginData map[string]interface{}, cfg Config) error 
 	//Finally add the context and the govmomi client itself
 	loginData["ctx"] = ctx
 	loginData["client"] = client
-	loginData["interval"] = int32(cfg.Interval)
-	loginData["samples"] = int32(cfg.Interval / cfg.Granularity)
+	loginData["interval"] = int32(cfg.Granularity)
+	loginData["samples"] = int32(max(cfg.Interval/cfg.Granularity, 1))
 
 	return nil
 }

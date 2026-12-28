@@ -2,6 +2,7 @@ package vmwareCollectors
 
 import (
 	"context"
+	"errors"
 	"flag"
 	"fmt"
 	"log/slog"
@@ -179,7 +180,7 @@ func (c *hostCollector) Update(ch chan<- prometheus.Metric, namespace string, cl
 			ch <- prometheus.MustNewConstMetric(
 				prometheus.NewDesc(
 					prometheus.BuildFQName(namespace, hostSubsystem, "mem_capacity"),
-					"Amount of RAM in MB", nil, hostLabels,
+					"Amount of RAM in bytes", nil, hostLabels,
 				), prometheus.GaugeValue, float64(host.Summary.Hardware.MemorySize),
 			)
 
@@ -192,33 +193,27 @@ func (c *hostCollector) Update(ch chan<- prometheus.Metric, namespace string, cl
 
 	begin = time.Now()
 
+	var instanceErr, commonErr error
+
 	if len(hostRefs) > 0 {
 
 		wg.Add(2)
-		for i := 0; i < 2; i++ {
-			switch i {
-			case 0:
-				go func() {
-					scrapePerformance(loginData["ctx"].(context.Context), ch, c.logger, loginData["samples"].(int32), loginData["interval"].(int32), loginData["perf"].(*performance.Manager),
-						loginData["target"].(string), "HostSystem", namespace, hostSubsystem, "", cHostCounters,
-						loginData["counters"].(map[string]*types.PerfCounterInfo), hostRefs, hostNames)
-					wg.Done()
-				}()
-
-			case 1:
-				go func() {
-					scrapePerformance(loginData["ctx"].(context.Context), ch, c.logger, loginData["samples"].(int32), loginData["interval"].(int32), loginData["perf"].(*performance.Manager),
-						loginData["target"].(string), "HostSystem", namespace, hostSubsystem, "*", iHostCounters,
-						loginData["counters"].(map[string]*types.PerfCounterInfo), hostRefs, hostNames)
-					wg.Done()
-				}()
-			}
-
-		}
+		go func() {
+			defer wg.Done()
+			commonErr = scrapePerformance(loginData["ctx"].(context.Context), ch, c.logger, loginData["samples"].(int32), loginData["interval"].(int32), loginData["perf"].(*performance.Manager),
+				loginData["target"].(string), "HostSystem", namespace, hostSubsystem, "", cHostCounters,
+				loginData["counters"].(map[string]*types.PerfCounterInfo), hostRefs, hostNames)
+		}()
+		go func() {
+			defer wg.Done()
+			instanceErr = scrapePerformance(loginData["ctx"].(context.Context), ch, c.logger, loginData["samples"].(int32), loginData["interval"].(int32), loginData["perf"].(*performance.Manager),
+				loginData["target"].(string), "HostSystem", namespace, hostSubsystem, "*", iHostCounters,
+				loginData["counters"].(map[string]*types.PerfCounterInfo), hostRefs, hostNames)
+		}()
 
 		wg.Wait()
 	}
 	c.logger.Debug("time to process perfman for host", "duration_seconds", time.Since(begin).Seconds())
 
-	return nil
+	return errors.Join(commonErr, instanceErr)
 }

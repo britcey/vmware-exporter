@@ -11,7 +11,7 @@ ADD . /build
 WORKDIR /build
 
 RUN go mod download && \
-    go build -a -ldflags '-extldflags "-static"' -o vmware-exporter vmware-exporter.go
+    go build -a -ldflags '-extldflags "-static"' -o vmware-exporter .
 
 FROM scratch
 COPY --from=builder /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/ca-certificates.crt

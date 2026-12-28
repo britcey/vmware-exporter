@@ -22,8 +22,9 @@ import (
 
 func TestWebConfigUsesListenAddress(t *testing.T) {
 	addr := ":9999"
+	configFile := "web.yml"
 
-	cfg := webConfig(&addr)
+	cfg := webConfig(&addr, &configFile)
 
 	if cfg == nil {
 		t.Fatal("webConfig() returned nil")
@@ -53,8 +54,51 @@ func TestWebConfigUsesListenAddress(t *testing.T) {
 		t.Fatal("WebConfigFile is nil")
 	}
 
-	if *cfg.WebConfigFile != "" {
-		t.Fatalf("WebConfigFile = %q, want empty string", *cfg.WebConfigFile)
+	if *cfg.WebConfigFile != configFile {
+		t.Fatalf("WebConfigFile = %q, want %q", *cfg.WebConfigFile, configFile)
+	}
+}
+
+func TestProbeHandlerRejectsDisallowedTarget(t *testing.T) {
+	logger := slog.New(slog.NewTextHandler(io.Discard, nil))
+	cfg := vmware.DefaultConfig()
+	cfg.AllowedTargets = "vcenter.example.com"
+	rec := httptest.NewRecorder()
+
+	probeHandler(map[string]vmware.Config{"default": cfg}, logger)(rec, httptest.NewRequest(http.MethodGet, "/probe?target=127.0.0.1:1", nil))
+
+	if rec.Code != http.StatusForbidden {
+		t.Fatalf("status code = %d, want %d", rec.Code, http.StatusForbidden)
+	}
+}
+
+func TestLimitRequests(t *testing.T) {
+	started, release := make(chan struct{}), make(chan struct{})
+	limit := limitRequests(1)
+	slow := limit(http.HandlerFunc(func(http.ResponseWriter, *http.Request) {
+		close(started)
+		<-release
+	}))
+	other := limit(http.HandlerFunc(func(http.ResponseWriter, *http.Request) {}))
+	status := func() int {
+		rec := httptest.NewRecorder()
+		other.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/", nil))
+		return rec.Code
+	}
+
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		slow.ServeHTTP(httptest.NewRecorder(), httptest.NewRequest(http.MethodGet, "/", nil))
+	}()
+	<-started
+	if got := status(); got != http.StatusServiceUnavailable {
+		t.Errorf("status while limit reached = %d, want %d", got, http.StatusServiceUnavailable)
+	}
+	close(release)
+	<-done
+	if got := status(); got != http.StatusOK {
+		t.Errorf("status after release = %d, want %d", got, http.StatusOK)
 	}
 }
 
@@ -170,6 +214,8 @@ func TestInvalidModuleConfiguration(t *testing.T) {
 		"modules:\n  dev:\n    vmware.granularity: 0",
 		"modules:\n  dev: []",
 		"modules:\n  dev: {}\n  dev: {}",
+		"modules:\n  dev:\n    vmware.password:",
+		"vmware.granularity: 0",
 	} {
 		t.Run(strings.ReplaceAll(contents, "\n", "/"), func(t *testing.T) {
 			path := configFile(t, contents)
@@ -177,6 +223,54 @@ func TestInvalidModuleConfiguration(t *testing.T) {
 				t.Fatal("expected invalid configuration to fail")
 			}
 		})
+	}
+}
+
+func TestConfigurationErrorsGiveLineWithoutValues(t *testing.T) {
+	for _, contents := range []string{
+		"modules:\n  dev:\n    vmware.password: [hunter2]",
+		"modules:\n  dev:\n    vmware.interval: hunter2",
+		"modules:\n  hunter2-dev: hunter2",
+		"# comment\nvmware.password: *hunter2",
+		"# comment\n\nvmware.interval: hunter2",
+		"modules:\n  dev:\n    vmware.password: !!int hunter2",
+	} {
+		t.Run(strings.ReplaceAll(contents, "\n", "/"), func(t *testing.T) {
+			path := configFile(t, contents)
+			_, err := parseConfiguration(testFlags(t), []string{"-file", path})
+			if err == nil {
+				t.Fatal("expected invalid configuration to fail")
+			}
+			// yaml.v3 does not report a line for unknown anchors.
+			if !strings.Contains(contents, "*hunter2") && !strings.Contains(err.Error(), "line ") {
+				t.Errorf("error has no line number: %v", err)
+			}
+			if strings.Contains(strings.ReplaceAll(err.Error(), "hunter2-dev", ""), "hunter2") {
+				t.Errorf("error repeats a configured value: %v", err)
+			}
+		})
+	}
+}
+
+func TestModuleConfigurationSupportsAnchorsAndAllowedTargets(t *testing.T) {
+	path := configFile(t, `
+vmware.allowedTargets: global.example.com
+modules:
+  dev: &shared
+    vmware.username: shared-user
+  test: *shared
+  prod:
+    <<: *shared
+    vmware.allowedTargets: prod.example.com
+`)
+	modules, err := parseConfiguration(testFlags(t), []string{"-file", path})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for name, want := range map[string]string{"dev": "global.example.com", "test": "global.example.com", "prod": "prod.example.com"} {
+		if got := modules[name]; got.Username != "shared-user" || got.AllowedTargets != want {
+			t.Errorf("unexpected %s settings: %+v", name, got)
+		}
 	}
 }
 

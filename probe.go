@@ -100,6 +100,11 @@ func probeHandler(modules map[string]vmware.Config, logger *slog.Logger) http.Ha
 			http.Error(w, "unknown module", http.StatusBadRequest)
 			return
 		}
+		if !cfg.AllowsTarget(target) {
+			logger.Warn("rejected probe target", "target", target, "module", name)
+			http.Error(w, "target is not allowed for this module", http.StatusForbidden)
+			return
+		}
 		logger.Debug("scraping target", "target", target)
 		set, err := collector.NewCollectorSet(namespace, target, map[string]string{"": ""}, logger)
 		if err != nil {

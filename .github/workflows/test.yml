@@ -32,5 +32,21 @@ jobs:
       - name: Build
         run: go build ./...
 
+      - name: Lint
+        uses: golangci/golangci-lint-action@v10
+        with:
+          version: v2.16
+
       - name: Run tests
-        run: go test ./...
+        run: go test -race ./...
+
+  docker:
+    name: Docker image builds
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+      - name: Build image
+        run: docker build .

@@ -153,15 +153,14 @@ func emitPerformanceMetrics(
 func scrapePerformance(ctx context.Context, ch chan<- prometheus.Metric, logger *slog.Logger, sampleCount, sampleInterval int32,
 	perfManager *performance.Manager, vcenter, moType, namespace, subsystem, instance string,
 	counters []string, countersSpec map[string]*types.PerfCounterInfo,
-	targetRefs []types.ManagedObjectReference, targetNames map[string]string) {
+	targetRefs []types.ManagedObjectReference, targetNames map[string]string) error {
 	if len(targetRefs) == 0 {
 		logger.Debug("no targets for perfman scrape", "type", moType)
-		return
+		return nil
 	}
 
 	if perfManager == nil {
-		logger.Error("nil performance manager", "type", moType)
-		return
+		return fmt.Errorf("nil performance manager for %s", moType)
 	}
 
 	logger.Debug("gathering perfman metrics", "target_ref", targetRefs[0], "type", moType)
@@ -181,7 +180,7 @@ func scrapePerformance(ctx context.Context, ch chan<- prometheus.Metric, logger 
 
 	if len(supportedCounters) == 0 {
 		logger.Debug("no supported performance counters for scrape", "type", moType, "requested_counters", requestedCounters)
-		return
+		return nil
 	}
 
 	spec := types.PerfQuerySpec{
@@ -192,14 +191,12 @@ func scrapePerformance(ctx context.Context, ch chan<- prometheus.Metric, logger 
 
 	sample, err := perfManager.SampleByName(ctx, spec, supportedCounters, targetRefs)
 	if err != nil {
-		logger.Error("error sampling metrics and targets", "error", err, "type", moType)
-		return
+		return fmt.Errorf("sampling %s performance metrics: %w", moType, err)
 	}
 
 	metrics, err := perfManager.ToMetricSeries(ctx, sample)
 	if err != nil {
-		logger.Error("error converting perf samples to metric series", "error", err, "type", moType)
-		return
+		return fmt.Errorf("converting %s performance samples: %w", moType, err)
 	}
 
 	logger.Debug("time to fetch perfman samples", "type", moType, "duration_seconds", time.Since(begin).Seconds())
@@ -219,4 +216,6 @@ func scrapePerformance(ctx context.Context, ch chan<- prometheus.Metric, logger 
 	)
 
 	logger.Debug("time to process perfman metrics", "type", moType, "duration_seconds", time.Since(begin).Seconds())
+
+	return nil
 }
