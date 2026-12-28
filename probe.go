@@ -1,143 +1,97 @@
 package main
 
 import (
-	"bytes"
-	"fmt"
+	"context"
 	"log/slog"
 	"net/http"
-	"sync"
-	"sync/atomic"
+	"strconv"
 	"time"
 
-	"github.com/prezhdarov/prometheus-exporter/pkg/collector"
-	vmware "github.com/prezhdarov/vmware-exporter/vmware/api"
 	"github.com/prometheus/client_golang/prometheus"
-	versioncollector "github.com/prometheus/client_golang/prometheus/collectors/version"
 	"github.com/prometheus/client_golang/prometheus/promhttp"
+
+	"github.com/britcey/vmware-exporter/collector"
+	"github.com/britcey/vmware-exporter/config"
 )
 
-type probeCollector struct {
-	set    collector.CollectorSet
-	api    collector.ClientAPI
-	target string
-	logger *slog.Logger
-	failed atomic.Bool
-}
-
-func (c *probeCollector) Describe(ch chan<- *prometheus.Desc) {
-	c.set.Describe(ch)
-}
-
-func (c *probeCollector) Collect(ch chan<- prometheus.Metric) {
-	begin := time.Now()
-	data, err := c.api.Login(c.target, c.logger)
-	if err != nil {
-		c.failed.Store(true)
-		c.logger.Error("Login failed", "target", c.target, "err", err)
-		return
-	}
-	c.logger.Debug("Login successful", "target", data["target"])
-	ch <- prometheus.MustNewConstMetric(c.set.ScrapeMetrics.Duration, prometheus.GaugeValue, time.Since(begin).Seconds(), "login")
-
-	var wg sync.WaitGroup
-	var succeeded atomic.Int32
-	for name, current := range c.set.Collectors {
-		wg.Add(1)
-		go func() {
-			defer wg.Done()
-			start := time.Now()
-			err := current.Update(ch, namespace, c.api, data, map[string]string{"": ""})
-			duration := time.Since(start)
-			success := float64(1)
-			if err != nil {
-				success = 0
-				c.logger.Error("collector failed", "name", name, "duration_seconds", duration.Seconds(), "err", err)
-			} else {
-				succeeded.Add(1)
-				c.logger.Debug("collector scraped successfully", "target", data["target"], "name", name, "duration_seconds", duration.Seconds())
-			}
-			ch <- prometheus.MustNewConstMetric(c.set.ScrapeMetrics.Duration, prometheus.GaugeValue, duration.Seconds(), name)
-			ch <- prometheus.MustNewConstMetric(c.set.ScrapeMetrics.Success, prometheus.GaugeValue, success, name)
-		}()
-	}
-	wg.Wait()
-	if len(c.set.Collectors) > 0 && succeeded.Load() == 0 {
-		c.failed.Store(true)
-	}
-	start := time.Now()
-	if err := c.api.Logout(data, c.logger); err != nil {
-		c.logger.Error("Logout failed", "target", data["target"], "err", err)
-	} else {
-		c.logger.Debug("Logout successful", "target", data["target"])
-	}
-	ch <- prometheus.MustNewConstMetric(c.set.ScrapeMetrics.Duration, prometheus.GaugeValue, time.Since(start).Seconds(), "logout")
-	ch <- prometheus.MustNewConstMetric(c.set.ScrapeMetrics.Duration, prometheus.GaugeValue, time.Since(begin).Seconds(), "all_collectors")
-}
-
-type bufferedResponse struct {
-	header http.Header
-	body   bytes.Buffer
-	status int
-}
-
-func (b *bufferedResponse) Header() http.Header         { return b.header }
-func (b *bufferedResponse) WriteHeader(status int)      { b.status = status }
-func (b *bufferedResponse) Write(p []byte) (int, error) { return b.body.Write(p) }
-
-func probeHandler(modules map[string]vmware.Config, logger *slog.Logger) http.HandlerFunc {
+// probeHandler serves the metrics of the vCenter named by the target parameter.
+func probeHandler(cfg *config.Config, timeoutOffset time.Duration, logger *slog.Logger) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		target := r.URL.Query().Get("target")
 		if target == "" {
 			http.Error(w, "target parameter is required", http.StatusBadRequest)
 			return
 		}
+		if !config.ValidTarget(target) {
+			http.Error(w, "target must be a host or host:port", http.StatusBadRequest)
+			return
+		}
 		name := r.URL.Query().Get("module")
 		if name == "" {
 			name = "default"
 		}
-		cfg, ok := modules[name]
+		module, ok := cfg.Modules[name]
 		if !ok {
 			http.Error(w, "unknown module", http.StatusBadRequest)
 			return
 		}
-		if !cfg.AllowsTarget(target) {
+		if !module.AllowsTarget(target) {
 			logger.Warn("rejected probe target", "target", target, "module", name)
 			http.Error(w, "target is not allowed for this module", http.StatusForbidden)
 			return
 		}
-		logger.Debug("scraping target", "target", target)
-		set, err := collector.NewCollectorSet(namespace, target, map[string]string{"": ""}, logger)
-		if err != nil {
-			http.Error(w, "could not create metrics handler: "+err.Error(), http.StatusInternalServerError)
-			return
-		}
-		c := &probeCollector{set: set, api: vmware.NewAPIWithConfig(cfg), target: target, logger: logger}
+
+		ctx, cancel := context.WithTimeout(r.Context(), probeTimeout(r, time.Duration(module.Timeout), timeoutOffset))
+		defer cancel()
+
+		probeLogger := logger.With("target", target, "module", name)
 		registry := prometheus.NewRegistry()
-		if err := registry.Register(versioncollector.NewCollector(fmt.Sprintf("%s_exporter", namespace))); err != nil {
-			http.Error(w, "could not register version collector", http.StatusInternalServerError)
-			return
-		}
-		if err := registry.Register(c); err != nil {
-			http.Error(w, "could not register metrics collector", http.StatusInternalServerError)
-			return
-		}
-		handler := promhttp.HandlerFor(prometheus.Gatherers{prometheus.NewRegistry(), registry}, promhttp.HandlerOpts{
-			ErrorLog:      slog.NewLogLogger(logger.Handler(), slog.LevelError),
+		registry.MustRegister(collector.NewProbe(ctx, target, module, probeLogger))
+		promhttp.HandlerFor(registry, promhttp.HandlerOpts{
+			ErrorLog:      slog.NewLogLogger(probeLogger.Handler(), slog.LevelError),
 			ErrorHandling: promhttp.ContinueOnError,
-		})
-		buffer := &bufferedResponse{header: make(http.Header), status: http.StatusOK}
-		handler.ServeHTTP(buffer, r)
-		for key, values := range buffer.header {
-			for _, value := range values {
-				w.Header().Add(key, value)
-			}
-		}
-		if c.failed.Load() {
-			buffer.status = http.StatusInternalServerError
-		}
-		w.WriteHeader(buffer.status)
-		if _, err := w.Write(buffer.body.Bytes()); err != nil {
-			logger.Error("failed to write probe response", "error", err)
-		}
+		}).ServeHTTP(w, r)
 	}
+}
+
+// probeTimeout returns the module timeout, shortened if Prometheus will give up sooner.
+func probeTimeout(r *http.Request, timeout, offset time.Duration) time.Duration {
+	seconds, err := strconv.ParseFloat(r.Header.Get("X-Prometheus-Scrape-Timeout-Seconds"), 64)
+	if err != nil {
+		return timeout
+	}
+	if scrape := time.Duration(seconds*float64(time.Second)) - offset; scrape > 0 && scrape < timeout {
+		return scrape
+	}
+	return timeout
+}
+
+// limitRequests rejects requests beyond limit concurrent ones. A limit of 0 or less disables it.
+func limitRequests(limit int, next http.Handler) http.Handler {
+	if limit <= 0 {
+		return next
+	}
+	slots := make(chan struct{}, limit)
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		select {
+		case slots <- struct{}{}:
+			defer func() { <-slots }()
+			next.ServeHTTP(w, r)
+		default:
+			http.Error(w, "too many concurrent probes", http.StatusServiceUnavailable)
+		}
+	})
+}
+
+func instrumentProbes(registry prometheus.Registerer, next http.Handler) http.Handler {
+	requests := prometheus.NewCounterVec(prometheus.CounterOpts{
+		Name: exporterName + "_probe_requests_total",
+		Help: "Number of probe requests by HTTP status code.",
+	}, []string{"code"})
+	inFlight := prometheus.NewGauge(prometheus.GaugeOpts{
+		Name: exporterName + "_probes_in_flight",
+		Help: "Number of probe requests being served.",
+	})
+	registry.MustRegister(requests, inFlight)
+	return promhttp.InstrumentHandlerCounter(requests, promhttp.InstrumentHandlerInFlight(inFlight, next))
 }

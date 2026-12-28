@@ -1,82 +1,121 @@
-
 # vmware-exporter
 
-[![Go Report Card](https://goreportcard.com/badge/github.com/prezhdarov/vmware-exporter)](https://goreportcard.com/report/github.com/prezhdarov/vmware-exporter)
+A [Prometheus](https://prometheus.io) exporter for VMware vCenter, following the
+[multi-target exporter pattern](https://prometheus.io/docs/guides/multi-target-exporter/).
 
-This is a simple prometheus exporter that collects various metrics from a vCenter. 
+This is a hard fork of [prezhdarov/vmware-exporter](https://github.com/prezhdarov/vmware-exporter); 
+It is not compatible with the original: see the [changelog](CHANGELOG.md) before upgrading.
 
+I'm grateful to prezhdarov for all the initial work.
 
-## How to use
+## Endpoints
 
-Run the exporter in a docker container (or start as a process) with all the settings necessary. Scrape it..
+| path | description |
+| ---- | ----------- |
+| `/probe?target=<vcenter>[&module=<name>]` | Logs in to the vCenter and returns its metrics |
+| `/metrics` | Metrics about the exporter itself, never about a vCenter |
+| `/-/healthy` | Liveness check |
 
-Exporter scrapes a single vCenter host when /metrics path is used. Multiple vCenter hosts can be scraped using /probe, with optional named modules for different credentials and VMware settings.
+## Quick start
 
-### Settings 
+Copy [vmware.example.yml](vmware.example.yml) to `vmware.yml`, edit it, then run either:
 
-The exporter can be configured via command line options, environment variables, a yaml config file or a combination of all three. The environment variables set will be overwritten by the contents of the config file, which then will be overwritten by any command line option set at startup. 
-The options available are:
-
-| key | description |
-| --- | ----------- |
-| -envflag.enable | Tells the exporter to use enviromnent flags in its configuration |
-| -envflag.prefix | This allows to prefix the environment variables that will be used for configuration | 
-| -file | Path to a yaml configuration file that follows the structure of command line options |
-| -http.address | The address and port the exporter will bind to in host:port format (default: ":9169") |
-| -log.format | Can be either json or logfmt (default: logfmt) |
-| -log.level | One of debug,info,warn or error (default: debug) - Don't expect much..|
-| -prom.maxRequests | Max concurrent scrape requests across /metrics and /probe, further requests get HTTP 503 (default: 20, 0 disables) |
-| -web.config.file | Path to a [web configuration file](https://github.com/prometheus/exporter-toolkit/blob/master/docs/web-configuration.md) that enables TLS or basic authentication |
-| -disable.exporter.metrics | Disables exporter process metrics |
-| -disable.exporter.target | Disables exporter default target - /metrics will only return exporter data - use /probe |
-| -disable.default.collectors | Disables all collectors enabled by default |
-| -collector.datacenter | Enables or disables DataCenter metrics collection (default: enabled) |
-| -collector.cluster | Enables or disables Cluster metrics collection (default: enabled) |
-| -collector.datastore | Enables or disables Datastore metrics collection (default: enabled) |
-| -collector.host | Enables or disables Host metrics collection (default: enabled) |
-| -collector.vm | Enables or disables Virtual Machine metrics collection (default: enabled) |
-| -collector.esxcli.host.nic | Collects ESXi NIC firmware information using esxcli invoked through the vCenter (default: disabled) |
-| -collector.esxcli.storage | Collects ESXi storage firmware information using esxcli invoked through the vCenter (default: disabled) |
-| -vmware.allowedTargets | Comma-separated targets that /probe may connect to. Empty allows any target, see [Securing /probe](#securing-probe) |
-| -vmware.granularity | vCenter performance sampling interval in seconds. Realtime host and VM statistics use 20 (default 20) |
-| -vmware.insecureTLS | Trust insecure vCenter TLS (true) or verify (default) |
-| -vmware.interval | How often data will be collected, in seconds. Scrapes time out 2s sooner (default 20) |
-| -vmware.password | Password for the user above |
-| -vmware.schema | Use HTTP or HTTPS (default "https") |
-| -vmware.username | Username to login to vCenter server |
-| -vmware.vcenter | vCenter server address in host:port format. This is not the vCenter Management Console |
-
-### Modules
-
-The existing flat YAML configuration remains supported. Add `modules` to define per-environment VMware settings:
-
-```yaml
-vmware.username: shared-user
-vmware.insecureTLS: false
-modules:
-  dev:
-    vmware.username: dev-user
-    vmware.password: dev-password
-    vmware.insecureTLS: true
-  prod:
-    vmware.username: prod-user
-    vmware.password: prod-password
+```sh
+go install github.com/britcey/vmware-exporter@latest
+vmware-exporter --config.file=vmware.yml
 ```
 
-Keep configuration files containing passwords appropriately protected. Modules can override `vmware.username`, `vmware.password`, `vmware.vcenter`, `vmware.schema`, `vmware.insecureTLS`, `vmware.interval`, `vmware.granularity`, and `vmware.allowedTargets`. Other settings, including collector selection, remain global. Each module inherits the effective global VMware settings (environment, then flat file, then command-line flags), and explicitly specified module values take precedence. A key with no value (`vmware.password:`) is an error: remove it to inherit the global value, or use `""` to clear it. The interval must exceed 2 seconds and granularity must be positive, both globally and in every module.
+or the container, mounting a directory that holds `vmware.yml` and any password files:
 
-`/probe?target=vcenter.example.com&module=dev` uses the `dev` settings. The required `target` parameter overrides the module's `vmware.vcenter`. If `module` is omitted, `default` is used; an unknown module returns HTTP 400. An optional `default` module can override global VMware settings for both `/metrics` and default `/probe` scrapes. Without one, the global settings are the default.
+```sh
+docker run -p 9169:9169 -v "$PWD/config:/etc/vmware-exporter:ro" ghcr.io/britcey/vmware-exporter:latest
+```
 
-For example, configure Prometheus to pass a module and route target addresses to the exporter:
+The container runs as UID 65534, which must be able to read the mounted files.
+
+```sh
+curl 'http://localhost:9169/probe?target=vcenter.example.com'
+```
+
+A read-only vCenter role is enough.
+
+## Configuration
+
+The configuration file defines *modules*, each with its own credentials and settings.
+`/probe` uses the module named `default` unless the `module` parameter says otherwise.
+
+| key | default | description |
+| --- | ------- | ----------- |
+| `username` | required | vCenter user |
+| `password` / `password_file` | one is required | Password, or a file containing it |
+| `targets` | any | Allowed values of the `target` parameter, as `host` or `host:port` |
+| `scheme` | `https` | `https` or `http` |
+| `tls_config` | | [TLS settings](https://prometheus.io/docs/prometheus/latest/configuration/configuration/#tls_config), such as `ca_file` or `insecure_skip_verify` |
+| `timeout` | `30s` | Upper limit for a probe |
+| `sample_window` | `20s` | Performance values are averaged over this window; a multiple of `20s`. Set it to your scrape interval |
+| `collectors` | all | Any of `cluster`, `datacenter`, `datastore`, `host`, `vm` |
+
+### TLS certificates
+
+vCenter certificates are verified by default. To ignore certificate errors, such as for a
+self-signed or expired certificate, set this in the module:
+
+```yaml
+modules:
+  default:
+    username: prometheus@vsphere.local
+    password_file: vcenter-password
+    tls_config:
+      insecure_skip_verify: true
+```
+
+To keep verification with a private CA, use `ca_file: vcenter-ca.pem` instead. A vCenter that
+only offers TLS older than 1.2 also needs `min_version: TLS10`.
+
+### Securing /probe
+
+`/probe` logs in to whatever `target` it is given using the module's credentials. Without
+`targets`, anyone who can reach the exporter can point it at their own host and receive them.
+The default listen address is every interface, so either listen on loopback only:
+
+```sh
+vmware-exporter --config.file=vmware.yml --web.listen-address=127.0.0.1:9169
+```
+
+(for the container, publish with `-p 127.0.0.1:9169:9169`), require authentication with
+`--web.config.file`, or list the `targets`. A listed module answers other targets with
+HTTP 403; the parameter must match an entry exactly, including any port.
+
+### Command line flags
+
+| flag | default | description |
+| ---- | ------- | ----------- |
+| `--config.file` | `vmware.yml` | Configuration file |
+| `--config.check` | | Validate the configuration and exit |
+| `--web.listen-address` | `:9169` | Address to listen on, repeatable |
+| `--web.config.file` | | [TLS and basic authentication](https://github.com/prometheus/exporter-toolkit/blob/master/docs/web-configuration.md) for the exporter |
+| `--web.systemd-socket` | | Use systemd socket activation |
+| `--web.telemetry-path` | `/metrics` | Path of the exporter's own metrics |
+| `--probe.max-concurrent` | `20` | Further probes get HTTP 503; `0` disables the limit |
+| `--probe.timeout-offset` | `500ms` | Subtracted from the Prometheus scrape timeout |
+| `--log.level` | `info` | `debug`, `info`, `warn` or `error` |
+| `--log.format` | `logfmt` | `logfmt` or `json` |
+| `--version` | | Print the version |
+
+The configuration is read at startup. Password files are re-read on every probe.
+
+## Prometheus configuration
 
 ```yaml
 scrape_configs:
-  - job_name: vmware-dev
+  - job_name: vmware
     metrics_path: /probe
+    scrape_interval: 1m
+    scrape_timeout: 50s
     params:
-      module: [dev]
+      module: [default]
     static_configs:
-      - targets: [vcenter-dev.example.com]
+      - targets: [vcenter.example.com]
     relabel_configs:
       - source_labels: [__address__]
         target_label: __param_target
@@ -84,24 +123,100 @@ scrape_configs:
         target_label: instance
       - target_label: __address__
         replacement: vmware-exporter:9169
+
+  - job_name: vmware-exporter
+    static_configs:
+      - targets: [vmware-exporter:9169]
 ```
 
-### Securing /probe
+Metrics carry no label naming the vCenter; the `instance` label set by the relabelling
+above does that. The [dashboards](dashboards/) rely on it.
 
-`/probe` logs in to whatever `target` it is given using the selected module's credentials. Without restrictions, anyone who can reach the exporter can point it at their own host and receive those credentials. List the permitted targets globally or per module:
+## Metrics
 
-```yaml
-modules:
-  prod:
-    vmware.username: prod-user
-    vmware.password: prod-password
-    vmware.allowedTargets: "vcenter1.example.com,vcenter2.example.com:443"
+Values use base units: bytes, seconds, hertz, and ratios from 0 to 1.
+
+### Probe status
+
+A probe that cannot reach or log in to its vCenter is still HTTP 200. Alert on
+`vmware_probe_success == 0`, which also covers a failing collector.
+
+`vmware_probe_success`, `vmware_probe_duration_seconds`,
+`vmware_scrape_collector_success{collector}`, `vmware_scrape_collector_duration_seconds{collector}`
+
+### Inventory
+
+| metric | labels besides the value |
+| ------ | ------ |
+| `vmware_vcenter_info` | `version`, `build`, `patch` |
+| `vmware_datacenter_info` | `datacenter_id`, `datacenter` |
+| `vmware_cluster_info` | `compute_id`, `cluster`, `datacenter_id` |
+| `vmware_compute_info` (standalone hosts) | `compute_id`, `compute`, `datacenter_id` |
+| `vmware_compute_datastore_info` | `compute_id`, `datastore_id` |
+| `vmware_datastore_info` | `datastore_id`, `datastore`, `type`, `datastore_uuid`, `datacenter_id` |
+| `vmware_host_info` | `host_id`, `host`, `compute_id` |
+| `vmware_host_hardware_info` | `host_id`, `host`, `vendor`, `model`, `cpu_type` |
+| `vmware_host_software_info` | `host_id`, `host`, `software`, `version`, `build` |
+| `vmware_vm_info` | `vm_id`, `vm`, `host_id` |
+
+### Datastores
+
+Labelled `datastore_id`, `datastore`: `vmware_datastore_capacity_bytes`, `_free_bytes`,
+`_provisioned_bytes`, `_accessible`.
+
+### Hosts
+
+Labelled `host_id`, `host`:
+
+- State, for every host: `vmware_host_powered_on`, `_connected`, `_maintenance_mode`
+- Capacity, for connected and powered on hosts: `vmware_host_cpu_cores`, `_cpu_threads`,
+  `_cpu_frequency_hertz`, `_memory_capacity_bytes`
+
+### Virtual machines
+
+Labelled `vm_id`, `vm`, for every VM: `vmware_vm_powered_on`, `_cpus`, `_memory_capacity_bytes`,
+`_datastore_used_bytes{datastore_id}`, `_snapshot_created_timestamp_seconds{snapshot_id, snapshot}`
+
+### Performance
+
+From the realtime statistics of connected and powered on hosts and of powered on VMs,
+prefixed `vmware_host_` or `vmware_vm_`. Which of them exist depends on the vCenter.
+
+- CPU: `cpu_usage_hertz`, `cpu_demand_hertz`, `cpu_entitlement_hertz`, `cpu_latency_ratio`,
+  `cpu_readiness_ratio`, `cpu_ready_ratio`, `cpu_costop_ratio`, `cpu_maxlimited_ratio`
+  (the last three are summed over CPUs, so divide by the CPU count)
+- Memory: `memory_entitlement_bytes`, `memory_active_bytes`, `memory_shared_bytes`,
+  `memory_ballooned_bytes`, `memory_swapped_bytes`, `memory_consumed_bytes`
+- `uptime_seconds`
+- Per NIC (`interface`): `network_receive_bytes_per_second`, `network_transmit_bytes_per_second`,
+  and for hosts `network_{receive,transmit}_{errors,drops}_per_second`
+- Per datastore (`datastore_uuid`): `datastore_{read,write}_bytes_per_second`,
+  `datastore_{read,write}_ops_per_second`, `datastore_{read,write}_latency_seconds`
+
+To name the datastore, join on its UUID:
+
+```promql
+vmware_vm_datastore_read_latency_seconds
+  * on (instance, datastore_uuid) group_left (datastore) vmware_datastore_info
 ```
 
-Each entry must match the `target` parameter exactly, including any port. Other targets get HTTP 403. The exporter logs a warning at startup for each module that has a username but no allowed targets. Use `-web.config.file` to require TLS or basic authentication as well.
+## Development
 
-### Metric notes
+```sh
+make             # list all targets
+make all         # lint, test and build into bin/
+make run ARGS=--log.level=debug
+make docker
+```
 
-`vmware_vm_snapshot_info` has one series per snapshot, including child snapshots and snapshots of powered-off VMs. The `snapshotmo` label tells them apart.
+`make lint` installs the pinned golangci-lint into `bin/` on first use.
 
-The esxcli collectors are a very specific use case that probably is not going to be needed by anyone. Left the code in here as an example on how custom information can be collected using esxcli command tool remotely via vCenter SOAP API 
+`make build` stamps the version, short revision, branch, build user and date into the binary.
+Override them with `REVISION`, `BRANCH`, `BUILD_USER` and `BUILD_DATE`.
+
+To release, update [VERSION](VERSION) and the changelog, merge, then push a matching tag
+such as `v1.0.0`. The release workflow publishes the container image.
+
+## License
+
+[Apache License 2.0](LICENSE)

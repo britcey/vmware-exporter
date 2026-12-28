@@ -100,7 +100,7 @@
             "uid": "${datasource}"
           },
           "editorMode": "code",
-          "expr": "vmware_datastore_capacity{vcenter=~\"$vcenter\", dsmo=~\"$dsmo\"}",
+          "expr": "vmware_datastore_capacity_bytes{instance=~\"$vcenter\", datastore_id=~\"$dsmo\"}",
           "interval": "20s",
           "legendFormat": "{{host}}",
           "range": true,
@@ -168,7 +168,7 @@
             "uid": "${datasource}"
           },
           "editorMode": "code",
-          "expr": "count(vmware_vm_datastore_capacity_used{vcenter=~\"$vcenter\", dsmo=~\"$dsmo\"})",
+          "expr": "count(vmware_vm_datastore_used_bytes{instance=~\"$vcenter\", datastore_id=~\"$dsmo\"})",
           "interval": "20s",
           "legendFormat": "{{host}}",
           "range": true,
@@ -199,7 +199,7 @@
               }
             ]
           },
-          "unit": "kbytes"
+          "unit": "bytes"
         },
         "overrides": []
       },
@@ -236,7 +236,7 @@
             "uid": "${datasource}"
           },
           "editorMode": "code",
-          "expr": "vmware_datastore_disk_provisioned_latest{vcenter=~\"$vcenter\", dsmo=~\"$dsmo\"}",
+          "expr": "vmware_datastore_provisioned_bytes{instance=~\"$vcenter\", datastore_id=~\"$dsmo\"}",
           "interval": "20s",
           "legendFormat": "{{host}}",
           "range": true,
@@ -267,7 +267,7 @@
               }
             ]
           },
-          "unit": "kbytes"
+          "unit": "bytes"
         },
         "overrides": []
       },
@@ -304,7 +304,7 @@
             "uid": "${datasource}"
           },
           "editorMode": "code",
-          "expr": "vmware_datastore_disk_used_latest{vcenter=~\"$vcenter\", dsmo=~\"$dsmo\"}",
+          "expr": "vmware_datastore_capacity_bytes{instance=~\"$vcenter\", datastore_id=~\"$dsmo\"} -\nvmware_datastore_free_bytes{instance=~\"$vcenter\", datastore_id=~\"$dsmo\"}",
           "interval": "20s",
           "legendFormat": "{{host}}",
           "range": true,
@@ -372,7 +372,7 @@
             "uid": "${datasource}"
           },
           "editorMode": "code",
-          "expr": "vmware_datastore_free{vcenter=~\"$vcenter\", dsmo=~\"$dsmo\"}",
+          "expr": "vmware_datastore_free_bytes{instance=~\"$vcenter\", datastore_id=~\"$dsmo\"}",
           "interval": "20s",
           "legendFormat": "{{host}}",
           "range": true,
@@ -458,7 +458,7 @@
             "uid": "${datasource}"
           },
           "editorMode": "code",
-          "expr": "(\n  vmware_datastore_capacity{vcenter=~\"$vcenter\", dsmo=~\"$dsmo\"} -\n  vmware_datastore_free{vcenter=~\"$vcenter\", dsmo=~\"$dsmo\"}\n) /\nvmware_datastore_capacity{vcenter=~\"$vcenter\", dsmo=~\"$dsmo\"}\n* 100\n",
+          "expr": "(\n  vmware_datastore_capacity_bytes{instance=~\"$vcenter\", datastore_id=~\"$dsmo\"} -\n  vmware_datastore_free_bytes{instance=~\"$vcenter\", datastore_id=~\"$dsmo\"}\n) /\nvmware_datastore_capacity_bytes{instance=~\"$vcenter\", datastore_id=~\"$dsmo\"}\n* 100\n",
           "interval": "20s",
           "legendFormat": "__auto",
           "range": true,
@@ -526,7 +526,7 @@
             "uid": "${datasource}"
           },
           "editorMode": "code",
-          "expr": "vmware_datastore_disk_provisioned_latest{vcenter=~\"$vcenter\", dsmo=~\"$dsmo\"} / \nvmware_datastore_capacity * 1024",
+          "expr": "vmware_datastore_provisioned_bytes{instance=~\"$vcenter\", datastore_id=~\"$dsmo\"} / \nvmware_datastore_capacity_bytes",
           "interval": "20s",
           "legendFormat": "{{host}}",
           "range": true,
@@ -557,11 +557,11 @@
             {
               "targetBlank": true,
               "title": "$vm",
-              "url": "d/VMwExVmV/vm-view?${__url_time_range}&${datasource:queryparam}&${job:queryparam}&${vcenter:queryparam}&${datacenter:queryparam}&${dcmo:queryparam}&${dchostfolder:queryparam}&${computemo:queryparam}&${cluster:queryparam}&${clustermo:queryparam}&${host:queryparam}&${hostmo:queryparam}&var-vm=${__field.labels.vm}&var-vmmo=${__field.labels.vmmo}"
+              "url": "d/VMwExVmV/vm-view?${__url_time_range}&${datasource:queryparam}&${job:queryparam}&${vcenter:queryparam}&${datacenter:queryparam}&${dcmo:queryparam}&${computemo:queryparam}&${cluster:queryparam}&${clustermo:queryparam}&${host:queryparam}&${hostmo:queryparam}&var-vm=${__field.labels.vm}&var-vmmo=${__field.labels.vm_id}"
             }
           ],
           "mappings": [],
-          "unit": "KiBs"
+          "unit": "binBps"
         },
         "overrides": []
       },
@@ -601,7 +601,7 @@
             "uid": "${datasource}"
           },
           "editorMode": "code",
-          "expr": "topk(\n  $top,\n  max_over_time(\n    (\n      (\n        vmware_vm_datastore_read_average{vcenter=~\"$vcenter\"}\n          * on (pfinstance) group_left\n            vmware_datastore_info{vcenter=~\"$vcenter\"}\n      )\n      +\n      (\n        vmware_vm_datastore_write_average{vcenter=~\"$vcenter\"}\n          * on (pfinstance) group_left\n            vmware_datastore_info{vcenter=~\"$vcenter\"}\n      )\n      \n    )[$__range:]\n  )\n)",
+          "expr": "topk(\n  $top,\n  max_over_time(\n    (\n      (\n        vmware_vm_datastore_read_bytes_per_second{instance=~\"$vcenter\"}\n          * on (instance, datastore_uuid) group_left\n            vmware_datastore_info{instance=~\"$vcenter\"}\n      )\n      +\n      (\n        vmware_vm_datastore_write_bytes_per_second{instance=~\"$vcenter\"}\n          * on (instance, datastore_uuid) group_left\n            vmware_datastore_info{instance=~\"$vcenter\"}\n      )\n      \n    )[$__range:]\n  )\n)",
           "interval": "20s",
           "legendFormat": "{{vm}}",
           "range": true,
@@ -632,7 +632,7 @@
             {
               "targetBlank": true,
               "title": "$vm",
-              "url": "d/VMwExVmV/vm-view?${__url_time_range}&${datasource:queryparam}&${job:queryparam}&${vcenter:queryparam}&${datacenter:queryparam}&${dcmo:queryparam}&${dchostfolder:queryparam}&${computemo:queryparam}&${cluster:queryparam}&${clustermo:queryparam}&${host:queryparam}&${hostmo:queryparam}&var-vm=${__field.labels.vm}&var-vmmo=${__field.labels.vmmo}"
+              "url": "d/VMwExVmV/vm-view?${__url_time_range}&${datasource:queryparam}&${job:queryparam}&${vcenter:queryparam}&${datacenter:queryparam}&${dcmo:queryparam}&${computemo:queryparam}&${cluster:queryparam}&${clustermo:queryparam}&${host:queryparam}&${hostmo:queryparam}&var-vm=${__field.labels.vm}&var-vmmo=${__field.labels.vm_id}"
             }
           ],
           "mappings": [],
@@ -676,7 +676,7 @@
             "uid": "${datasource}"
           },
           "editorMode": "code",
-          "expr": "topk(\n  $top,\n  max_over_time(\n    (\n      (\n        vmware_vm_datastore_numberReadAveraged_average{vcenter=~\"$vcenter\"}\n          * on (pfinstance) group_left\n            vmware_datastore_info{vcenter=~\"$vcenter\"}\n      )\n      +\n      (\n        vmware_vm_datastore_numberWriteAveraged_average{vcenter=~\"$vcenter\"}\n          * on (pfinstance) group_left\n            vmware_datastore_info{vcenter=~\"$vcenter\"}\n      )\n    )[$__range:]\n  )\n)\n",
+          "expr": "topk(\n  $top,\n  max_over_time(\n    (\n      (\n        vmware_vm_datastore_read_ops_per_second{instance=~\"$vcenter\"}\n          * on (instance, datastore_uuid) group_left\n            vmware_datastore_info{instance=~\"$vcenter\"}\n      )\n      +\n      (\n        vmware_vm_datastore_write_ops_per_second{instance=~\"$vcenter\"}\n          * on (instance, datastore_uuid) group_left\n            vmware_datastore_info{instance=~\"$vcenter\"}\n      )\n    )[$__range:]\n  )\n)\n",
           "interval": "20s",
           "legendFormat": "{{vm}}",
           "range": true,
@@ -707,7 +707,7 @@
             {
               "targetBlank": true,
               "title": "$vm",
-              "url": "d/VMwExVmV/vm-view?${__url_time_range}&${datasource:queryparam}&${job:queryparam}&${vcenter:queryparam}&${datacenter:queryparam}&${dcmo:queryparam}&${dchostfolder:queryparam}&${computemo:queryparam}&${cluster:queryparam}&${clustermo:queryparam}&${host:queryparam}&${hostmo:queryparam}&var-vm=${__field.labels.vm}&var-vmmo=${__field.labels.vmmo}"
+              "url": "d/VMwExVmV/vm-view?${__url_time_range}&${datasource:queryparam}&${job:queryparam}&${vcenter:queryparam}&${datacenter:queryparam}&${dcmo:queryparam}&${computemo:queryparam}&${cluster:queryparam}&${clustermo:queryparam}&${host:queryparam}&${hostmo:queryparam}&var-vm=${__field.labels.vm}&var-vmmo=${__field.labels.vm_id}"
             }
           ],
           "mappings": [],
@@ -751,7 +751,7 @@
             "uid": "${datasource}"
           },
           "editorMode": "code",
-          "expr": "topk(\n  $top,\n  max_over_time(\n    vmware_vm_datastore_capacity_used{\n      vcenter=~\"$vcenter\"\n    }[$__range:]\n  )\n)\n",
+          "expr": "topk(\n  $top,\n  max_over_time(\n    vmware_vm_datastore_used_bytes{\n      instance=~\"$vcenter\"\n    }[$__range:]\n  )\n)\n",
           "hide": false,
           "interval": "20s",
           "legendFormat": "{{vm}}",
@@ -780,7 +780,7 @@
             }
           },
           "mappings": [],
-          "unit": "ms"
+          "unit": "s"
         },
         "overrides": []
       },
@@ -820,7 +820,7 @@
             "uid": "${datasource}"
           },
           "editorMode": "code",
-          "expr": "topk(\n  $top,\n  max_over_time(\n    (\n      vmware_vm_datastore_totalReadLatency_average{vcenter=~\"$vcenter\"}\n    )[$__range:]\n  )\n)",
+          "expr": "topk(\n  $top,\n  max_over_time(\n    (\n      vmware_vm_datastore_read_latency_seconds{instance=~\"$vcenter\"}\n    )[$__range:]\n  )\n)",
           "interval": "20s",
           "legendFormat": "read: {{vm}} ",
           "range": true,
@@ -832,7 +832,7 @@
             "uid": "${datasource}"
           },
           "editorMode": "code",
-          "expr": "topk_avg($top,\n    vmware_vm_datastore_totalWriteLatency_average{vcenter=~\"$vcenter\"} * on (pfinstance) group_left \n    vmware_datastore_info{vcenter=~\"$vcenter\", dsmo=\"$dsmo\"}\n) * -1",
+          "expr": "topk(\n  $top,\n  max_over_time(\n    (\n      vmware_vm_datastore_write_latency_seconds{instance=~\"$vcenter\"}\n        * on (instance, datastore_uuid) group_left\n          vmware_datastore_info{instance=~\"$vcenter\", datastore_id=\"$dsmo\"}\n    )[$__range:]\n  )\n)",
           "hide": false,
           "interval": "20s",
           "legendFormat": "write: {{vm}}",
@@ -897,7 +897,7 @@
               }
             ]
           },
-          "unit": "KiBs"
+          "unit": "binBps"
         },
         "overrides": []
       },
@@ -933,7 +933,7 @@
             "uid": "${datasource}"
           },
           "editorMode": "code",
-          "expr": "sum(\n  vmware_host_datastore_read_average{vcenter=~\"$vcenter\"} * \n  on (pfinstance) group_left(ds)\n  vmware_datastore_info{vcenter=~\"$vcenter\", dsmo=~\"$dsmo\"}\n)",
+          "expr": "sum(\n  vmware_host_datastore_read_bytes_per_second{instance=~\"$vcenter\"} * \n  on (instance, datastore_uuid) group_left(datastore)\n  vmware_datastore_info{instance=~\"$vcenter\", datastore_id=~\"$dsmo\"}\n)",
           "interval": "20s",
           "legendFormat": "Read",
           "range": true,
@@ -945,7 +945,7 @@
             "uid": "${datasource}"
           },
           "editorMode": "code",
-          "expr": "sum(\n  vmware_host_datastore_write_average{vcenter=~\"$vcenter\"} * \n  on (pfinstance) group_left(ds)\n  vmware_datastore_info{vcenter=~\"$vcenter\", dsmo=~\"$dsmo\"}\n) * -1",
+          "expr": "sum(\n  vmware_host_datastore_write_bytes_per_second{instance=~\"$vcenter\"} * \n  on (instance, datastore_uuid) group_left(datastore)\n  vmware_datastore_info{instance=~\"$vcenter\", datastore_id=~\"$dsmo\"}\n) * -1",
           "hide": false,
           "interval": "20s",
           "legendFormat": "Write",
@@ -1046,7 +1046,7 @@
             "uid": "${datasource}"
           },
           "editorMode": "code",
-          "expr": "sum(\n  vmware_host_datastore_numberReadAveraged_average{vcenter=~\"$vcenter\"} * \n  on (pfinstance) group_left(ds)\n  vmware_datastore_info{vcenter=~\"$vcenter\", dsmo=~\"$dsmo\"}\n)",
+          "expr": "sum(\n  vmware_host_datastore_read_ops_per_second{instance=~\"$vcenter\"} * \n  on (instance, datastore_uuid) group_left(datastore)\n  vmware_datastore_info{instance=~\"$vcenter\", datastore_id=~\"$dsmo\"}\n)",
           "interval": "20s",
           "legendFormat": "Read",
           "range": true,
@@ -1058,7 +1058,7 @@
             "uid": "${datasource}"
           },
           "editorMode": "code",
-          "expr": "sum(\n  vmware_host_datastore_numberWriteAveraged_average{vcenter=~\"$vcenter\"} * \n  on (pfinstance) group_left(ds)\n  vmware_datastore_info{vcenter=~\"$vcenter\", dsmo=~\"$dsmo\"}\n) * -1",
+          "expr": "sum(\n  vmware_host_datastore_write_ops_per_second{instance=~\"$vcenter\"} * \n  on (instance, datastore_uuid) group_left(datastore)\n  vmware_datastore_info{instance=~\"$vcenter\", datastore_id=~\"$dsmo\"}\n) * -1",
           "hide": false,
           "interval": "20s",
           "legendFormat": "Write",
@@ -1126,13 +1126,13 @@
           "type": "prometheus",
           "uid": "${datasource}"
         },
-        "definition": "label_values(vmware_vcenter_info{job=\"$job\"},vcenter)",
+        "definition": "label_values(vmware_vcenter_info{job=\"$job\"},instance)",
         "includeAll": false,
         "label": "vCenter",
         "name": "vcenter",
         "options": [],
         "query": {
-          "query": "label_values(vmware_vcenter_info{job=\"$job\"},vcenter)",
+          "query": "label_values(vmware_vcenter_info{job=\"$job\"},instance)",
           "refId": "StandardVariableQuery"
         },
         "refresh": 2,
@@ -1150,13 +1150,13 @@
           "type": "prometheus",
           "uid": "${datasource}"
         },
-        "definition": "label_values(vmware_datacenter_info{vcenter=~\"$vcenter\"},dc)",
+        "definition": "label_values(vmware_datacenter_info{instance=~\"$vcenter\"},datacenter)",
         "includeAll": false,
         "label": "Datacenter",
         "name": "datacenter",
         "options": [],
         "query": {
-          "query": "label_values(vmware_datacenter_info{vcenter=~\"$vcenter\"},dc)",
+          "query": "label_values(vmware_datacenter_info{instance=~\"$vcenter\"},datacenter)",
           "refId": "StandardVariableQuery"
         },
         "refresh": 2,
@@ -1173,57 +1173,13 @@
           "type": "prometheus",
           "uid": "${datasource}"
         },
-        "definition": "label_values(vmware_datacenter_info{vcenter=~\"$vcenter\", dc=~\"$datacenter\"},dcmo)",
+        "definition": "label_values(vmware_datacenter_info{instance=~\"$vcenter\", datacenter=~\"$datacenter\"},datacenter_id)",
         "hide": 2,
         "includeAll": true,
         "name": "dcmo",
         "options": [],
         "query": {
-          "query": "label_values(vmware_datacenter_info{vcenter=~\"$vcenter\", dc=~\"$datacenter\"},dcmo)",
-          "refId": "StandardVariableQuery"
-        },
-        "refresh": 2,
-        "regex": "",
-        "type": "query"
-      },
-      {
-        "current": {
-          "text": "All",
-          "value": "$__all"
-        },
-        "datasource": {
-          "type": "prometheus",
-          "uid": "${datasource}"
-        },
-        "definition": "label_values(vmware_folder_info{vcenter=~\"$vcenter\", dcmo=~\"$dcmo\", dc=\"datastore\"},foldermo)",
-        "hide": 2,
-        "includeAll": true,
-        "name": "dcdsfolder",
-        "options": [],
-        "query": {
-          "query": "label_values(vmware_folder_info{vcenter=~\"$vcenter\", dcmo=~\"$dcmo\", dc=\"datastore\"},foldermo)",
-          "refId": "StandardVariableQuery"
-        },
-        "refresh": 2,
-        "regex": "",
-        "type": "query"
-      },
-      {
-        "current": {
-          "text": "All",
-          "value": "$__all"
-        },
-        "datasource": {
-          "type": "prometheus",
-          "uid": "${datasource}"
-        },
-        "definition": "label_values(vmware_folder_info{vcenter=~\"$vcenter\", dcmo=~\"$dcmo\", dc=\"host\"},foldermo)",
-        "hide": 2,
-        "includeAll": true,
-        "name": "dchostfolder",
-        "options": [],
-        "query": {
-          "query": "label_values(vmware_folder_info{vcenter=~\"$vcenter\", dcmo=~\"$dcmo\", dc=\"host\"},foldermo)",
+          "query": "label_values(vmware_datacenter_info{instance=~\"$vcenter\", datacenter=~\"$datacenter\"},datacenter_id)",
           "refId": "StandardVariableQuery"
         },
         "refresh": 2,
@@ -1240,13 +1196,13 @@
           "type": "prometheus",
           "uid": "${datasource}"
         },
-        "definition": "label_values(vmware_datastore_info{vcenter=~\"$vcenter\"},ds)",
+        "definition": "label_values(vmware_datastore_info{instance=~\"$vcenter\", datacenter_id=~\"$dcmo\"},datastore)",
         "includeAll": false,
         "label": "Datastore",
         "name": "datastore",
         "options": [],
         "query": {
-          "query": "label_values(vmware_datastore_info{vcenter=~\"$vcenter\"},ds)",
+          "query": "label_values(vmware_datastore_info{instance=~\"$vcenter\", datacenter_id=~\"$dcmo\"},datastore)",
           "refId": "StandardVariableQuery"
         },
         "refresh": 2,
@@ -1264,13 +1220,13 @@
           "type": "prometheus",
           "uid": "${datasource}"
         },
-        "definition": "label_values(vmware_datastore_info{vcenter=~\"$vcenter\", ds=~\"$datastore\"},dsmo)",
+        "definition": "label_values(vmware_datastore_info{instance=~\"$vcenter\", datastore=~\"$datastore\"},datastore_id)",
         "hide": 2,
         "includeAll": false,
         "name": "dsmo",
         "options": [],
         "query": {
-          "query": "label_values(vmware_datastore_info{vcenter=~\"$vcenter\", ds=~\"$datastore\"},dsmo)",
+          "query": "label_values(vmware_datastore_info{instance=~\"$vcenter\", datastore=~\"$datastore\"},datastore_id)",
           "refId": "StandardVariableQuery"
         },
         "refresh": 2,

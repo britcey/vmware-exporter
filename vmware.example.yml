@@ -1,0 +1,22 @@
+modules:
+  # Used when /probe is called without a module parameter.
+  default:
+    username: prometheus@vsphere.local
+    # Either password or password_file. The file is re-read on every probe, and a
+    # relative path is resolved against the directory of this configuration file.
+    password_file: vcenter-password
+
+  # All optional settings, with their defaults unless noted.
+  lab:
+    username: administrator@vsphere.local
+    password: changeme
+    # The only values of the target parameter these credentials are sent to.
+    # Leave out to allow any target.
+    targets:
+      - vcenter.lab.example.com:443
+    scheme: https
+    tls_config:              # same format as in the Prometheus configuration
+      insecure_skip_verify: true   # default: false
+    timeout: 30s             # the Prometheus scrape timeout applies if it is shorter
+    sample_window: 20s       # performance values are averaged over this, set it to your scrape interval
+    collectors: [cluster, datacenter, datastore, host, vm]
