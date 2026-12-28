@@ -10,6 +10,8 @@ import (
 	"github.com/prometheus/client_golang/prometheus"
 	dto "github.com/prometheus/client_model/go"
 	"github.com/vmware/govmomi"
+	"github.com/vmware/govmomi/find"
+	"github.com/vmware/govmomi/object"
 	"github.com/vmware/govmomi/performance"
 	"github.com/vmware/govmomi/simulator"
 	"github.com/vmware/govmomi/view"
@@ -170,6 +172,48 @@ func TestVMCollectorUpdateEmitsVMPoweredStateMetric(t *testing.T) {
 	}
 }
 
+func TestVMCollectorUpdateEmitsSnapshotsForPoweredOffVMs(t *testing.T) {
+	logger := slog.New(slog.NewTextHandler(io.Discard, nil))
+	loginData, cleanup := setupCollectorLoginData(t)
+	defer cleanup()
+
+	ctx := loginData["ctx"].(context.Context)
+	client := loginData["client"].(*vim25.Client)
+	vms, err := find.NewFinder(client).VirtualMachineList(ctx, "/DC0/vm/*")
+	if err != nil {
+		t.Fatal(err)
+	}
+	vm, ref := vms[0], vms[0].Reference()
+	wait := func(task *object.Task, err error) {
+		t.Helper()
+		if err == nil {
+			err = task.Wait(ctx)
+		}
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	wait(vm.CreateSnapshot(ctx, "parent", "", false, false))
+	wait(vm.CreateSnapshot(ctx, "child", "", false, false))
+	wait(vm.PowerOff(ctx))
+
+	collector, err := NewvmCollector(logger)
+	if err != nil {
+		t.Fatal(err)
+	}
+	ch := make(chan prometheus.Metric, 20000)
+	if err := collector.Update(ch, "vmware", nil, loginData, nil); err != nil {
+		t.Fatalf("vm Update() returned error: %v", err)
+	}
+
+	metrics := drainMetrics(ch)
+	for _, name := range []string{"parent", "child"} {
+		if !hasMetricWithLabels(metrics, "vmware_vm_snapshot_info", map[string]string{"vmmo": ref.Value, "name": name, "snapshotmo": ""}) {
+			t.Errorf("missing snapshot metric for %q", name)
+		}
+	}
+}
+
 func TestDatastoreCollectorUpdateEmitsDatastoreInfo(t *testing.T) {
 	logger := slog.New(slog.NewTextHandler(io.Discard, nil))
 	loginData, cleanup := setupCollectorLoginData(t)
@@ -206,7 +250,7 @@ func TestScrapePerformanceEmitsMetrics(t *testing.T) {
 	}
 
 	ch := make(chan prometheus.Metric, 5000)
-	scrapePerformance(
+	err := scrapePerformance(
 		loginData["ctx"].(context.Context),
 		ch,
 		logger,
@@ -223,6 +267,9 @@ func TestScrapePerformanceEmitsMetrics(t *testing.T) {
 		refs,
 		names,
 	)
+	if err != nil {
+		t.Fatalf("scrapePerformance() returned error: %v", err)
+	}
 
 	metrics := drainMetrics(ch)
 	if len(metrics) == 0 {
@@ -240,7 +287,7 @@ func TestScrapePerformanceWithNoTargetsDoesNotPanicOrEmit(t *testing.T) {
 	defer cleanup()
 
 	ch := make(chan prometheus.Metric, 10)
-	scrapePerformance(
+	err := scrapePerformance(
 		loginData["ctx"].(context.Context),
 		ch,
 		logger,
@@ -257,6 +304,9 @@ func TestScrapePerformanceWithNoTargetsDoesNotPanicOrEmit(t *testing.T) {
 		nil,
 		map[string]string{},
 	)
+	if err != nil {
+		t.Fatalf("scrapePerformance() returned error: %v", err)
+	}
 
 	if got := len(drainMetrics(ch)); got != 0 {
 		t.Fatalf("expected 0 metrics, got %d", got)
@@ -274,7 +324,7 @@ func TestScrapePerformanceWithNilPerfManagerDoesNotPanicOrEmit(t *testing.T) {
 	}
 
 	ch := make(chan prometheus.Metric, 10)
-	scrapePerformance(
+	err := scrapePerformance(
 		loginData["ctx"].(context.Context),
 		ch,
 		logger,
@@ -291,6 +341,9 @@ func TestScrapePerformanceWithNilPerfManagerDoesNotPanicOrEmit(t *testing.T) {
 		refs,
 		names,
 	)
+	if err == nil {
+		t.Fatal("expected scrapePerformance to return an error")
+	}
 
 	if got := len(drainMetrics(ch)); got != 0 {
 		t.Fatalf("expected 0 metrics, got %d", got)

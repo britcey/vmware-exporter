@@ -33,11 +33,9 @@ func Run(ctx context.Context, client *vim25.Client, host types.ManagedObjectRefe
 		return nil, err
 	}
 
-	if x.Returnval != nil {
-		if x.Returnval.Fault != nil {
-			return nil, errors.New(x.Returnval.Fault.FaultMsg)
-		}
-
+	response, err := soapResponse(x)
+	if err != nil {
+		return nil, err
 	}
 
 	//}
@@ -59,7 +57,7 @@ func Run(ctx context.Context, client *vim25.Client, host types.ManagedObjectRefe
 		fmt.Printf("dtm: %s\n", dtm)
 	} */
 
-	return x.Returnval.Response, nil
+	return response, nil
 }
 
 func ConfigArguments(args map[string]string) []ReflectManagedMethodExecuterSoapArgument {
@@ -87,8 +85,21 @@ func GetHostMME(ctx context.Context, client *vim25.Client, host *types.ManagedOb
 
 		return &types.ManagedObjectReference{}, err
 	}
+	if res == nil || res.Returnval == nil {
+		return &types.ManagedObjectReference{}, errors.New("host has no managed method executer")
+	}
 
 	return &res.Returnval.ManagedObjectReference, nil
+}
+
+func soapResponse(res *ExecuteSoapResponse) (string, error) {
+	if res == nil || res.Returnval == nil {
+		return "", errors.New("soap response has no return value")
+	}
+	if fault := res.Returnval.Fault; fault != nil {
+		return "", fmt.Errorf("soap fault: %s", fault.FaultMsg)
+	}
+	return res.Returnval.Response, nil
 }
 
 func GetSOAP(ctx context.Context, client *vim25.Client, request *ExecuteSoapRequest, data interface{}) error {
@@ -97,14 +108,12 @@ func GetSOAP(ctx context.Context, client *vim25.Client, request *ExecuteSoapRequ
 		return fmt.Errorf("error executing soap request: %s", err)
 	}
 
-	if res.Returnval != nil {
-		if res.Returnval.Fault != nil {
-			return fmt.Errorf("error at xml return value: %s", err)
-		}
-
+	response, err := soapResponse(res)
+	if err != nil {
+		return err
 	}
 
-	err = xml.Unmarshal([]byte(res.Returnval.Response), &data)
+	err = xml.Unmarshal([]byte(response), &data)
 	if err != nil {
 		return fmt.Errorf("error unmarshalling xml: %s", err)
 	}

@@ -2,6 +2,7 @@ package vmwareCollectors
 
 import (
 	"context"
+	"errors"
 	"flag"
 	"fmt"
 	"log/slog"
@@ -135,66 +136,64 @@ func (c *vmCollector) Update(ch chan<- prometheus.Metric, namespace string, clie
 				ch <- prometheus.MustNewConstMetric(
 					prometheus.NewDesc(
 						prometheus.BuildFQName(namespace, vmSubsystem, "datastore_capacity_used"),
-						"Virtual memory configured in MB", nil,
+						"Datastore space committed to the virtual machine in bytes", nil,
 						map[string]string{"vmmo": vm.Self.Value, "vm": vm.Summary.Config.Name,
 							"vcenter": loginData["target"].(string), "dsmo": datastore.Datastore.Value},
 					), prometheus.GaugeValue, float64(datastore.Committed),
 				)
 			}
-			// Check if the VM has any snapshots, set value of metric to unix timestamp of snapshot creation time
-			if vm.Snapshot != nil {
-				c.logger.Debug("msg", fmt.Sprintf("VM %s has snapshots", vm.Summary.Config.Name), nil)
-				for _, rootSnap := range vm.Snapshot.RootSnapshotList {
+		}
 
-					snapDate := rootSnap.CreateTime.Format(time.RFC3339)
-
-					ch <- prometheus.MustNewConstMetric(
-						prometheus.NewDesc(
-							prometheus.BuildFQName(namespace, vmSubsystem, "snapshot_info"),
-							"Unix timestamp since snapshot creation", nil,
-							map[string]string{"vmmo": vm.Self.Value, "vm": vm.Summary.Config.Name,
-								"vcenter": loginData["target"].(string), "name": rootSnap.Name, "created": snapDate},
-						), prometheus.GaugeValue, float64(rootSnap.CreateTime.Unix()),
-					)
-				}
-			}
+		// Set the value of each snapshot metric to the unix timestamp of its creation.
+		if vm.Snapshot != nil {
+			c.logger.Debug("vm has snapshots", "vm", vm.Summary.Config.Name)
+			emitSnapshots(ch, namespace, loginData["target"].(string), &vm, vm.Snapshot.RootSnapshotList)
 		}
 
 	}
 
-	c.logger.Debug("msg", fmt.Sprintf("Time to process PropColletor for VM: %f\n", time.Since(begin).Seconds()), nil)
+	c.logger.Debug("time to process property collector for vm", "duration_seconds", time.Since(begin).Seconds())
 
 	begin = time.Now()
+
+	var instanceErr, commonErr error
 
 	if len(vmRefs) > 0 {
 
 		wg.Add(2)
-		for i := 0; i < 2; i++ {
-			switch i {
-			case 0:
-				go func() {
-					scrapePerformance(loginData["ctx"].(context.Context), ch, c.logger, loginData["samples"].(int32), loginData["interval"].(int32), loginData["perf"].(*performance.Manager),
-						loginData["target"].(string), "VirtualMachine", namespace, vmSubsystem, "", cVMCounters,
-						loginData["counters"].(map[string]*types.PerfCounterInfo), vmRefs, vmNames)
-					wg.Done()
-				}()
-
-			case 1:
-				go func() {
-					scrapePerformance(loginData["ctx"].(context.Context), ch, c.logger, loginData["samples"].(int32), loginData["interval"].(int32), loginData["perf"].(*performance.Manager),
-						loginData["target"].(string), "VirtualMachine", namespace, vmSubsystem, "*", iVMCounters,
-						loginData["counters"].(map[string]*types.PerfCounterInfo), vmRefs, vmNames)
-					wg.Done()
-				}()
-			}
-
-		}
+		go func() {
+			defer wg.Done()
+			commonErr = scrapePerformance(loginData["ctx"].(context.Context), ch, c.logger, loginData["samples"].(int32), loginData["interval"].(int32), loginData["perf"].(*performance.Manager),
+				loginData["target"].(string), "VirtualMachine", namespace, vmSubsystem, "", cVMCounters,
+				loginData["counters"].(map[string]*types.PerfCounterInfo), vmRefs, vmNames)
+		}()
+		go func() {
+			defer wg.Done()
+			instanceErr = scrapePerformance(loginData["ctx"].(context.Context), ch, c.logger, loginData["samples"].(int32), loginData["interval"].(int32), loginData["perf"].(*performance.Manager),
+				loginData["target"].(string), "VirtualMachine", namespace, vmSubsystem, "*", iVMCounters,
+				loginData["counters"].(map[string]*types.PerfCounterInfo), vmRefs, vmNames)
+		}()
 
 		wg.Wait()
 
 	}
 
-	c.logger.Debug("msg", fmt.Sprintf("Time to process PerfMan for VM: %f\n", time.Since(begin).Seconds()), nil)
+	c.logger.Debug("time to process perfman for vm", "duration_seconds", time.Since(begin).Seconds())
 
-	return nil
+	return errors.Join(commonErr, instanceErr)
+}
+
+func emitSnapshots(ch chan<- prometheus.Metric, namespace, vcenter string, vm *mo.VirtualMachine, snapshots []types.VirtualMachineSnapshotTree) {
+	for _, snapshot := range snapshots {
+		ch <- prometheus.MustNewConstMetric(
+			prometheus.NewDesc(
+				prometheus.BuildFQName(namespace, vmSubsystem, "snapshot_info"),
+				"Unix timestamp of snapshot creation", nil,
+				map[string]string{"vmmo": vm.Self.Value, "vm": vm.Summary.Config.Name, "vcenter": vcenter,
+					"name": snapshot.Name, "created": snapshot.CreateTime.Format(time.RFC3339),
+					"snapshotmo": snapshot.Snapshot.Value},
+			), prometheus.GaugeValue, float64(snapshot.CreateTime.Unix()),
+		)
+		emitSnapshots(ch, namespace, vcenter, vm, snapshot.ChildSnapshotList)
+	}
 }

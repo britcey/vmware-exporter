@@ -107,9 +107,7 @@ func (c *datastoreCollector) Update(ch chan<- prometheus.Metric, namespace strin
 	//}
 
 	// A dirty workaround to grab data for provisioned storage in each datastore (until there is better option out there to collect in REST)
-	scrapePerformance(loginData["ctx"].(context.Context), ch, c.logger, loginData["samples"].(int32), 300, loginData["perf"].(*performance.Manager),
+	return scrapePerformance(loginData["ctx"].(context.Context), ch, c.logger, loginData["samples"].(int32), 300, loginData["perf"].(*performance.Manager),
 		loginData["target"].(string), "Datastore", namespace, datastoreSubsystem, "", datastoreCounters,
 		loginData["counters"].(map[string]*types.PerfCounterInfo), datastoreRefs, datastoreNames)
-
-	return nil
 }
