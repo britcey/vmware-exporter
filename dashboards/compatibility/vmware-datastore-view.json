@@ -1,0 +1,1309 @@
+{
+  "annotations": {
+    "list": [
+      {
+        "builtIn": 1,
+        "datasource": {
+          "type": "grafana",
+          "uid": "-- Grafana --"
+        },
+        "enable": true,
+        "hide": true,
+        "iconColor": "rgba(0, 211, 255, 1)",
+        "name": "Annotations & Alerts",
+        "target": {
+          "limit": 100,
+          "matchAny": false,
+          "tags": [],
+          "type": "dashboard"
+        },
+        "type": "dashboard"
+      }
+    ]
+  },
+  "editable": true,
+  "fiscalYearStartMonth": 0,
+  "graphTooltip": 1,
+  "id": null,
+  "links": [
+    {
+      "asDropdown": true,
+      "icon": "external link",
+      "includeVars": true,
+      "keepTime": true,
+      "tags": [
+        "vmware-compatibility"
+      ],
+      "targetBlank": true,
+      "title": "VMware Dashboards",
+      "tooltip": "",
+      "type": "dashboards",
+      "url": ""
+    }
+  ],
+  "panels": [
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "mappings": [],
+          "noValue": "0",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "blue",
+                "value": 0
+              }
+            ]
+          },
+          "unit": "bytes"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 3,
+        "x": 0,
+        "y": 0
+      },
+      "id": 2,
+      "interval": "20s",
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "percentChangeColorMode": "standard",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "showPercentChange": false,
+        "textMode": "auto",
+        "wideLayout": true
+      },
+      "pluginVersion": "12.1.1",
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "editorMode": "code",
+          "expr": "((vmware_datastore_capacity_bytes{vcenter=\"\", instance=~\"$vcenter\", datastore_id=~\"$dsmo\"} * 1) or (label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(vmware_datastore_capacity{vcenter!=\"\", vcenter=~\"$vcenter\", dsmo=~\"$dsmo\"}, \"instance\", \"$1\", \"vcenter\", \"(.+)\"), \"vcenter\", \"\", \"vcenter\", \".*\"), \"datastore_id\", \"$1\", \"dsmo\", \"(.+)\"), \"dsmo\", \"\", \"dsmo\", \".*\"), \"datastore\", \"$1\", \"ds\", \"(.+)\"), \"ds\", \"\", \"ds\", \".*\") * 1))",
+          "interval": "20s",
+          "legendFormat": "{{host}}",
+          "range": true,
+          "refId": "A"
+        }
+      ],
+      "title": "Capacity",
+      "type": "stat"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "mappings": [],
+          "noValue": "0",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "blue",
+                "value": 0
+              }
+            ]
+          },
+          "unit": "none"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 3,
+        "x": 3,
+        "y": 0
+      },
+      "id": 24,
+      "interval": "20s",
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "percentChangeColorMode": "standard",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "showPercentChange": false,
+        "textMode": "auto",
+        "wideLayout": true
+      },
+      "pluginVersion": "12.1.1",
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "editorMode": "code",
+          "expr": "count(((vmware_vm_datastore_used_bytes{vcenter=\"\", instance=~\"$vcenter\", datastore_id=~\"$dsmo\"} * 1) or (label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(vmware_vm_datastore_capacity_used{vcenter!=\"\", vcenter=~\"$vcenter\", dsmo=~\"$dsmo\"}, \"instance\", \"$1\", \"vcenter\", \"(.+)\"), \"vcenter\", \"\", \"vcenter\", \".*\"), \"vm_id\", \"$1\", \"vmmo\", \"(.+)\"), \"vmmo\", \"\", \"vmmo\", \".*\"), \"datastore_id\", \"$1\", \"dsmo\", \"(.+)\"), \"dsmo\", \"\", \"dsmo\", \".*\") * 1)))",
+          "interval": "20s",
+          "legendFormat": "{{host}}",
+          "range": true,
+          "refId": "A"
+        }
+      ],
+      "title": "Virtual Machines",
+      "type": "stat"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "mappings": [],
+          "noValue": "0",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "blue",
+                "value": 0
+              }
+            ]
+          },
+          "unit": "bytes"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 3,
+        "x": 6,
+        "y": 0
+      },
+      "id": 37,
+      "interval": "20s",
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "percentChangeColorMode": "standard",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "showPercentChange": false,
+        "textMode": "auto",
+        "wideLayout": true
+      },
+      "pluginVersion": "12.1.1",
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "editorMode": "code",
+          "expr": "((vmware_datastore_provisioned_bytes{vcenter=\"\", instance=~\"$vcenter\", datastore_id=~\"$dsmo\"} * 1) or ((label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(vmware_datastore_disk_provisioned_latest{vcenter!=\"\", vcenter=~\"$vcenter\", dsmo=~\"$dsmo\"}, \"instance\", \"$1\", \"vcenter\", \"(.+)\"), \"vcenter\", \"\", \"vcenter\", \".*\"), \"datastore_id\", \"$1\", \"dsmo\", \"(.+)\"), \"dsmo\", \"\", \"dsmo\", \".*\"), \"datastore\", \"$1\", \"ds\", \"(.+)\"), \"ds\", \"\", \"ds\", \".*\") * 1024) * 1))",
+          "interval": "20s",
+          "legendFormat": "{{host}}",
+          "range": true,
+          "refId": "A"
+        }
+      ],
+      "title": "Provisioned",
+      "type": "stat"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "mappings": [],
+          "noValue": "0",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "blue",
+                "value": 0
+              }
+            ]
+          },
+          "unit": "bytes"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 3,
+        "x": 9,
+        "y": 0
+      },
+      "id": 38,
+      "interval": "20s",
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "percentChangeColorMode": "standard",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "showPercentChange": false,
+        "textMode": "auto",
+        "wideLayout": true
+      },
+      "pluginVersion": "12.1.1",
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "editorMode": "code",
+          "expr": "((vmware_datastore_capacity_bytes{vcenter=\"\", instance=~\"$vcenter\", datastore_id=~\"$dsmo\"} * 1) or (label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(vmware_datastore_capacity{vcenter!=\"\", vcenter=~\"$vcenter\", dsmo=~\"$dsmo\"}, \"instance\", \"$1\", \"vcenter\", \"(.+)\"), \"vcenter\", \"\", \"vcenter\", \".*\"), \"datastore_id\", \"$1\", \"dsmo\", \"(.+)\"), \"dsmo\", \"\", \"dsmo\", \".*\"), \"datastore\", \"$1\", \"ds\", \"(.+)\"), \"ds\", \"\", \"ds\", \".*\") * 1)) -\n((vmware_datastore_free_bytes{vcenter=\"\", instance=~\"$vcenter\", datastore_id=~\"$dsmo\"} * 1) or (label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(vmware_datastore_free{vcenter!=\"\", vcenter=~\"$vcenter\", dsmo=~\"$dsmo\"}, \"instance\", \"$1\", \"vcenter\", \"(.+)\"), \"vcenter\", \"\", \"vcenter\", \".*\"), \"datastore_id\", \"$1\", \"dsmo\", \"(.+)\"), \"dsmo\", \"\", \"dsmo\", \".*\"), \"datastore\", \"$1\", \"ds\", \"(.+)\"), \"ds\", \"\", \"ds\", \".*\") * 1))",
+          "interval": "20s",
+          "legendFormat": "{{host}}",
+          "range": true,
+          "refId": "A"
+        }
+      ],
+      "title": "Used",
+      "type": "stat"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "mappings": [],
+          "noValue": "0",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "blue",
+                "value": 0
+              }
+            ]
+          },
+          "unit": "bytes"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 3,
+        "x": 12,
+        "y": 0
+      },
+      "id": 36,
+      "interval": "20s",
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "percentChangeColorMode": "standard",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "showPercentChange": false,
+        "textMode": "auto",
+        "wideLayout": true
+      },
+      "pluginVersion": "12.1.1",
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "editorMode": "code",
+          "expr": "((vmware_datastore_free_bytes{vcenter=\"\", instance=~\"$vcenter\", datastore_id=~\"$dsmo\"} * 1) or (label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(vmware_datastore_free{vcenter!=\"\", vcenter=~\"$vcenter\", dsmo=~\"$dsmo\"}, \"instance\", \"$1\", \"vcenter\", \"(.+)\"), \"vcenter\", \"\", \"vcenter\", \".*\"), \"datastore_id\", \"$1\", \"dsmo\", \"(.+)\"), \"dsmo\", \"\", \"dsmo\", \".*\"), \"datastore\", \"$1\", \"ds\", \"(.+)\"), \"ds\", \"\", \"ds\", \".*\") * 1))",
+          "interval": "20s",
+          "legendFormat": "{{host}}",
+          "range": true,
+          "refId": "A"
+        }
+      ],
+      "title": "Free",
+      "type": "stat"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "decimals": 2,
+          "mappings": [],
+          "max": 100,
+          "min": 0,
+          "noValue": "0",
+          "thresholds": {
+            "mode": "percentage",
+            "steps": [
+              {
+                "color": "green",
+                "value": 0
+              },
+              {
+                "color": "orange",
+                "value": 60
+              },
+              {
+                "color": "red",
+                "value": 80
+              }
+            ]
+          },
+          "unit": "percent"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 6,
+        "x": 15,
+        "y": 0
+      },
+      "id": 4,
+      "interval": "20s",
+      "options": {
+        "displayMode": "lcd",
+        "legend": {
+          "calcs": [],
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": false
+        },
+        "maxVizHeight": 300,
+        "minVizHeight": 16,
+        "minVizWidth": 8,
+        "namePlacement": "auto",
+        "orientation": "horizontal",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "showUnfilled": true,
+        "sizing": "auto",
+        "valueMode": "color"
+      },
+      "pluginVersion": "12.1.1",
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "editorMode": "code",
+          "expr": "(\n  ((vmware_datastore_capacity_bytes{vcenter=\"\", instance=~\"$vcenter\", datastore_id=~\"$dsmo\"} * 1) or (label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(vmware_datastore_capacity{vcenter!=\"\", vcenter=~\"$vcenter\", dsmo=~\"$dsmo\"}, \"instance\", \"$1\", \"vcenter\", \"(.+)\"), \"vcenter\", \"\", \"vcenter\", \".*\"), \"datastore_id\", \"$1\", \"dsmo\", \"(.+)\"), \"dsmo\", \"\", \"dsmo\", \".*\"), \"datastore\", \"$1\", \"ds\", \"(.+)\"), \"ds\", \"\", \"ds\", \".*\") * 1)) -\n  ((vmware_datastore_free_bytes{vcenter=\"\", instance=~\"$vcenter\", datastore_id=~\"$dsmo\"} * 1) or (label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(vmware_datastore_free{vcenter!=\"\", vcenter=~\"$vcenter\", dsmo=~\"$dsmo\"}, \"instance\", \"$1\", \"vcenter\", \"(.+)\"), \"vcenter\", \"\", \"vcenter\", \".*\"), \"datastore_id\", \"$1\", \"dsmo\", \"(.+)\"), \"dsmo\", \"\", \"dsmo\", \".*\"), \"datastore\", \"$1\", \"ds\", \"(.+)\"), \"ds\", \"\", \"ds\", \".*\") * 1))\n) /\n((vmware_datastore_capacity_bytes{vcenter=\"\", instance=~\"$vcenter\", datastore_id=~\"$dsmo\"} * 1) or (label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(vmware_datastore_capacity{vcenter!=\"\", vcenter=~\"$vcenter\", dsmo=~\"$dsmo\"}, \"instance\", \"$1\", \"vcenter\", \"(.+)\"), \"vcenter\", \"\", \"vcenter\", \".*\"), \"datastore_id\", \"$1\", \"dsmo\", \"(.+)\"), \"dsmo\", \"\", \"dsmo\", \".*\"), \"datastore\", \"$1\", \"ds\", \"(.+)\"), \"ds\", \"\", \"ds\", \".*\") * 1))\n* 100\n",
+          "interval": "20s",
+          "legendFormat": "__auto",
+          "range": true,
+          "refId": "A"
+        }
+      ],
+      "title": "Storage Used",
+      "type": "bargauge"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "mappings": [],
+          "noValue": "0",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "dark-green",
+                "value": 0
+              }
+            ]
+          },
+          "unit": "none"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 3,
+        "x": 21,
+        "y": 0
+      },
+      "id": 39,
+      "interval": "20s",
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "percentChangeColorMode": "standard",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "showPercentChange": false,
+        "textMode": "auto",
+        "wideLayout": true
+      },
+      "pluginVersion": "12.1.1",
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "editorMode": "code",
+          "expr": "((vmware_datastore_provisioned_bytes{vcenter=\"\", instance=~\"$vcenter\", datastore_id=~\"$dsmo\"} * 1) or ((label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(vmware_datastore_disk_provisioned_latest{vcenter!=\"\", vcenter=~\"$vcenter\", dsmo=~\"$dsmo\"}, \"instance\", \"$1\", \"vcenter\", \"(.+)\"), \"vcenter\", \"\", \"vcenter\", \".*\"), \"datastore_id\", \"$1\", \"dsmo\", \"(.+)\"), \"dsmo\", \"\", \"dsmo\", \".*\"), \"datastore\", \"$1\", \"ds\", \"(.+)\"), \"ds\", \"\", \"ds\", \".*\") * 1024) * 1)) / \n((vmware_datastore_capacity_bytes{vcenter=\"\"} * 1) or (label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(vmware_datastore_capacity{vcenter!=\"\"}, \"instance\", \"$1\", \"vcenter\", \"(.+)\"), \"vcenter\", \"\", \"vcenter\", \".*\"), \"datastore_id\", \"$1\", \"dsmo\", \"(.+)\"), \"dsmo\", \"\", \"dsmo\", \".*\"), \"datastore\", \"$1\", \"ds\", \"(.+)\"), \"ds\", \"\", \"ds\", \".*\") * 1))",
+          "interval": "20s",
+          "legendFormat": "{{host}}",
+          "range": true,
+          "refId": "A"
+        }
+      ],
+      "title": "Overprovisioned",
+      "type": "stat"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "hideFrom": {
+              "legend": false,
+              "tooltip": false,
+              "viz": false
+            }
+          },
+          "links": [
+            {
+              "targetBlank": true,
+              "title": "$vm",
+              "url": "d/VMwCompatVmV/vm-view?${__url_time_range}&${datasource:queryparam}&${job:queryparam}&${vcenter:queryparam}&${datacenter:queryparam}&${dcmo:queryparam}&${computemo:queryparam}&${cluster:queryparam}&${clustermo:queryparam}&${host:queryparam}&${hostmo:queryparam}&var-vm=${__field.labels.vm}&var-vmmo=${__field.labels.vm_id}"
+            }
+          ],
+          "mappings": [],
+          "unit": "binBps"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 12,
+        "w": 8,
+        "x": 0,
+        "y": 4
+      },
+      "id": 27,
+      "interval": "20s",
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": false
+        },
+        "pieType": "pie",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "tooltip": {
+          "hideZeros": false,
+          "mode": "single",
+          "sort": "none"
+        }
+      },
+      "pluginVersion": "12.1.1",
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "editorMode": "code",
+          "expr": "topk(\n  $top,\n  max_over_time(\n    (\n      (\n        ((vmware_vm_datastore_read_bytes_per_second{vcenter=\"\", instance=~\"$vcenter\"} * 1) or ((label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(vmware_vm_datastore_read_average{vcenter!=\"\", vcenter=~\"$vcenter\"}, \"instance\", \"$1\", \"vcenter\", \"(.+)\"), \"vcenter\", \"\", \"vcenter\", \".*\"), \"vm_id\", \"$1\", \"vmmo\", \"(.+)\"), \"vmmo\", \"\", \"vmmo\", \".*\"), \"datastore_uuid\", \"$1\", \"pfinstance\", \"(.+)\"), \"pfinstance\", \"\", \"pfinstance\", \".*\") * 1024) * 1))\n          * on (instance, datastore_uuid) group_left()\n            ((vmware_datastore_info{vcenter=\"\", instance=~\"$vcenter\"} * 1) or ((label_replace((label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(vmware_datastore_info{vcenter!=\"\", vcenter=~\"$vcenter\"}, \"instance\", \"$1\", \"vcenter\", \"(.+)\"), \"vcenter\", \"\", \"vcenter\", \".*\"), \"datastore_id\", \"$1\", \"dsmo\", \"(.+)\"), \"dsmo\", \"\", \"dsmo\", \".*\"), \"datastore\", \"$1\", \"ds\", \"(.+)\"), \"ds\", \"\", \"ds\", \".*\"), \"datastore_uuid\", \"$1\", \"pfinstance\", \"(.+)\"), \"pfinstance\", \"\", \"pfinstance\", \".*\") * on (job, instance, foldermo) group_left (datacenter_id) label_replace(label_replace(label_replace(label_replace(vmware_folder_info{vcenter!=\"\"}, \"instance\", \"$1\", \"vcenter\", \"(.+)\"), \"vcenter\", \"\", \"vcenter\", \".*\"), \"datacenter_id\", \"$1\", \"dcmo\", \"(.+)\"), \"dcmo\", \"\", \"dcmo\", \".*\")), \"foldermo\", \"\", \"foldermo\", \".*\") or on (job, instance, datastore_id) label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(vmware_datastore_info{vcenter!=\"\", vcenter=~\"$vcenter\"}, \"instance\", \"$1\", \"vcenter\", \"(.+)\"), \"vcenter\", \"\", \"vcenter\", \".*\"), \"datastore_id\", \"$1\", \"dsmo\", \"(.+)\"), \"dsmo\", \"\", \"dsmo\", \".*\"), \"datastore\", \"$1\", \"ds\", \"(.+)\"), \"ds\", \"\", \"ds\", \".*\"), \"datastore_uuid\", \"$1\", \"pfinstance\", \"(.+)\"), \"pfinstance\", \"\", \"pfinstance\", \".*\"), \"foldermo\", \"\", \"foldermo\", \".*\")) * 1))\n      )\n      +\n      (\n        ((vmware_vm_datastore_write_bytes_per_second{vcenter=\"\", instance=~\"$vcenter\"} * 1) or ((label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(vmware_vm_datastore_write_average{vcenter!=\"\", vcenter=~\"$vcenter\"}, \"instance\", \"$1\", \"vcenter\", \"(.+)\"), \"vcenter\", \"\", \"vcenter\", \".*\"), \"vm_id\", \"$1\", \"vmmo\", \"(.+)\"), \"vmmo\", \"\", \"vmmo\", \".*\"), \"datastore_uuid\", \"$1\", \"pfinstance\", \"(.+)\"), \"pfinstance\", \"\", \"pfinstance\", \".*\") * 1024) * 1))\n          * on (instance, datastore_uuid) group_left()\n            ((vmware_datastore_info{vcenter=\"\", instance=~\"$vcenter\"} * 1) or ((label_replace((label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(vmware_datastore_info{vcenter!=\"\", vcenter=~\"$vcenter\"}, \"instance\", \"$1\", \"vcenter\", \"(.+)\"), \"vcenter\", \"\", \"vcenter\", \".*\"), \"datastore_id\", \"$1\", \"dsmo\", \"(.+)\"), \"dsmo\", \"\", \"dsmo\", \".*\"), \"datastore\", \"$1\", \"ds\", \"(.+)\"), \"ds\", \"\", \"ds\", \".*\"), \"datastore_uuid\", \"$1\", \"pfinstance\", \"(.+)\"), \"pfinstance\", \"\", \"pfinstance\", \".*\") * on (job, instance, foldermo) group_left (datacenter_id) label_replace(label_replace(label_replace(label_replace(vmware_folder_info{vcenter!=\"\"}, \"instance\", \"$1\", \"vcenter\", \"(.+)\"), \"vcenter\", \"\", \"vcenter\", \".*\"), \"datacenter_id\", \"$1\", \"dcmo\", \"(.+)\"), \"dcmo\", \"\", \"dcmo\", \".*\")), \"foldermo\", \"\", \"foldermo\", \".*\") or on (job, instance, datastore_id) label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(vmware_datastore_info{vcenter!=\"\", vcenter=~\"$vcenter\"}, \"instance\", \"$1\", \"vcenter\", \"(.+)\"), \"vcenter\", \"\", \"vcenter\", \".*\"), \"datastore_id\", \"$1\", \"dsmo\", \"(.+)\"), \"dsmo\", \"\", \"dsmo\", \".*\"), \"datastore\", \"$1\", \"ds\", \"(.+)\"), \"ds\", \"\", \"ds\", \".*\"), \"datastore_uuid\", \"$1\", \"pfinstance\", \"(.+)\"), \"pfinstance\", \"\", \"pfinstance\", \".*\"), \"foldermo\", \"\", \"foldermo\", \".*\")) * 1))\n      )\n      \n    )[$__range:]\n  )\n)",
+          "interval": "20s",
+          "legendFormat": "{{vm}}",
+          "range": true,
+          "refId": "A"
+        }
+      ],
+      "title": "Top $top VMs per Datastore Throughput",
+      "type": "piechart"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "hideFrom": {
+              "legend": false,
+              "tooltip": false,
+              "viz": false
+            }
+          },
+          "links": [
+            {
+              "targetBlank": true,
+              "title": "$vm",
+              "url": "d/VMwCompatVmV/vm-view?${__url_time_range}&${datasource:queryparam}&${job:queryparam}&${vcenter:queryparam}&${datacenter:queryparam}&${dcmo:queryparam}&${computemo:queryparam}&${cluster:queryparam}&${clustermo:queryparam}&${host:queryparam}&${hostmo:queryparam}&var-vm=${__field.labels.vm}&var-vmmo=${__field.labels.vm_id}"
+            }
+          ],
+          "mappings": [],
+          "unit": "iops"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 12,
+        "w": 8,
+        "x": 8,
+        "y": 4
+      },
+      "id": 35,
+      "interval": "20s",
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": false
+        },
+        "pieType": "pie",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "tooltip": {
+          "hideZeros": false,
+          "mode": "single",
+          "sort": "none"
+        }
+      },
+      "pluginVersion": "12.1.1",
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "editorMode": "code",
+          "expr": "topk(\n  $top,\n  max_over_time(\n    (\n      (\n        ((vmware_vm_datastore_read_ops_per_second{vcenter=\"\", instance=~\"$vcenter\"} * 1) or (label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(vmware_vm_datastore_numberReadAveraged_average{vcenter!=\"\", vcenter=~\"$vcenter\"}, \"instance\", \"$1\", \"vcenter\", \"(.+)\"), \"vcenter\", \"\", \"vcenter\", \".*\"), \"vm_id\", \"$1\", \"vmmo\", \"(.+)\"), \"vmmo\", \"\", \"vmmo\", \".*\"), \"datastore_uuid\", \"$1\", \"pfinstance\", \"(.+)\"), \"pfinstance\", \"\", \"pfinstance\", \".*\") * 1))\n          * on (instance, datastore_uuid) group_left()\n            ((vmware_datastore_info{vcenter=\"\", instance=~\"$vcenter\"} * 1) or ((label_replace((label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(vmware_datastore_info{vcenter!=\"\", vcenter=~\"$vcenter\"}, \"instance\", \"$1\", \"vcenter\", \"(.+)\"), \"vcenter\", \"\", \"vcenter\", \".*\"), \"datastore_id\", \"$1\", \"dsmo\", \"(.+)\"), \"dsmo\", \"\", \"dsmo\", \".*\"), \"datastore\", \"$1\", \"ds\", \"(.+)\"), \"ds\", \"\", \"ds\", \".*\"), \"datastore_uuid\", \"$1\", \"pfinstance\", \"(.+)\"), \"pfinstance\", \"\", \"pfinstance\", \".*\") * on (job, instance, foldermo) group_left (datacenter_id) label_replace(label_replace(label_replace(label_replace(vmware_folder_info{vcenter!=\"\"}, \"instance\", \"$1\", \"vcenter\", \"(.+)\"), \"vcenter\", \"\", \"vcenter\", \".*\"), \"datacenter_id\", \"$1\", \"dcmo\", \"(.+)\"), \"dcmo\", \"\", \"dcmo\", \".*\")), \"foldermo\", \"\", \"foldermo\", \".*\") or on (job, instance, datastore_id) label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(vmware_datastore_info{vcenter!=\"\", vcenter=~\"$vcenter\"}, \"instance\", \"$1\", \"vcenter\", \"(.+)\"), \"vcenter\", \"\", \"vcenter\", \".*\"), \"datastore_id\", \"$1\", \"dsmo\", \"(.+)\"), \"dsmo\", \"\", \"dsmo\", \".*\"), \"datastore\", \"$1\", \"ds\", \"(.+)\"), \"ds\", \"\", \"ds\", \".*\"), \"datastore_uuid\", \"$1\", \"pfinstance\", \"(.+)\"), \"pfinstance\", \"\", \"pfinstance\", \".*\"), \"foldermo\", \"\", \"foldermo\", \".*\")) * 1))\n      )\n      +\n      (\n        ((vmware_vm_datastore_write_ops_per_second{vcenter=\"\", instance=~\"$vcenter\"} * 1) or (label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(vmware_vm_datastore_numberWriteAveraged_average{vcenter!=\"\", vcenter=~\"$vcenter\"}, \"instance\", \"$1\", \"vcenter\", \"(.+)\"), \"vcenter\", \"\", \"vcenter\", \".*\"), \"vm_id\", \"$1\", \"vmmo\", \"(.+)\"), \"vmmo\", \"\", \"vmmo\", \".*\"), \"datastore_uuid\", \"$1\", \"pfinstance\", \"(.+)\"), \"pfinstance\", \"\", \"pfinstance\", \".*\") * 1))\n          * on (instance, datastore_uuid) group_left()\n            ((vmware_datastore_info{vcenter=\"\", instance=~\"$vcenter\"} * 1) or ((label_replace((label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(vmware_datastore_info{vcenter!=\"\", vcenter=~\"$vcenter\"}, \"instance\", \"$1\", \"vcenter\", \"(.+)\"), \"vcenter\", \"\", \"vcenter\", \".*\"), \"datastore_id\", \"$1\", \"dsmo\", \"(.+)\"), \"dsmo\", \"\", \"dsmo\", \".*\"), \"datastore\", \"$1\", \"ds\", \"(.+)\"), \"ds\", \"\", \"ds\", \".*\"), \"datastore_uuid\", \"$1\", \"pfinstance\", \"(.+)\"), \"pfinstance\", \"\", \"pfinstance\", \".*\") * on (job, instance, foldermo) group_left (datacenter_id) label_replace(label_replace(label_replace(label_replace(vmware_folder_info{vcenter!=\"\"}, \"instance\", \"$1\", \"vcenter\", \"(.+)\"), \"vcenter\", \"\", \"vcenter\", \".*\"), \"datacenter_id\", \"$1\", \"dcmo\", \"(.+)\"), \"dcmo\", \"\", \"dcmo\", \".*\")), \"foldermo\", \"\", \"foldermo\", \".*\") or on (job, instance, datastore_id) label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(vmware_datastore_info{vcenter!=\"\", vcenter=~\"$vcenter\"}, \"instance\", \"$1\", \"vcenter\", \"(.+)\"), \"vcenter\", \"\", \"vcenter\", \".*\"), \"datastore_id\", \"$1\", \"dsmo\", \"(.+)\"), \"dsmo\", \"\", \"dsmo\", \".*\"), \"datastore\", \"$1\", \"ds\", \"(.+)\"), \"ds\", \"\", \"ds\", \".*\"), \"datastore_uuid\", \"$1\", \"pfinstance\", \"(.+)\"), \"pfinstance\", \"\", \"pfinstance\", \".*\"), \"foldermo\", \"\", \"foldermo\", \".*\")) * 1))\n      )\n    )[$__range:]\n  )\n)\n",
+          "interval": "20s",
+          "legendFormat": "{{vm}}",
+          "range": true,
+          "refId": "A"
+        }
+      ],
+      "title": "Top $top VMs per Datastore IO",
+      "type": "piechart"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "hideFrom": {
+              "legend": false,
+              "tooltip": false,
+              "viz": false
+            }
+          },
+          "links": [
+            {
+              "targetBlank": true,
+              "title": "$vm",
+              "url": "d/VMwCompatVmV/vm-view?${__url_time_range}&${datasource:queryparam}&${job:queryparam}&${vcenter:queryparam}&${datacenter:queryparam}&${dcmo:queryparam}&${computemo:queryparam}&${cluster:queryparam}&${clustermo:queryparam}&${host:queryparam}&${hostmo:queryparam}&var-vm=${__field.labels.vm}&var-vmmo=${__field.labels.vm_id}"
+            }
+          ],
+          "mappings": [],
+          "unit": "bytes"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 12,
+        "w": 8,
+        "x": 16,
+        "y": 4
+      },
+      "id": 34,
+      "interval": "20s",
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": false
+        },
+        "pieType": "pie",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "tooltip": {
+          "hideZeros": false,
+          "mode": "single",
+          "sort": "none"
+        }
+      },
+      "pluginVersion": "12.1.1",
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "editorMode": "code",
+          "expr": "topk(\n  $top,\n  max_over_time(\n    ((vmware_vm_datastore_used_bytes{vcenter=\"\", instance=~\"$vcenter\"} * 1) or (label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(vmware_vm_datastore_capacity_used{vcenter!=\"\", vcenter=~\"$vcenter\"}, \"instance\", \"$1\", \"vcenter\", \"(.+)\"), \"vcenter\", \"\", \"vcenter\", \".*\"), \"vm_id\", \"$1\", \"vmmo\", \"(.+)\"), \"vmmo\", \"\", \"vmmo\", \".*\"), \"datastore_id\", \"$1\", \"dsmo\", \"(.+)\"), \"dsmo\", \"\", \"dsmo\", \".*\") * 1))[$__range:]\n  )\n)\n",
+          "hide": false,
+          "interval": "20s",
+          "legendFormat": "{{vm}}",
+          "range": true,
+          "refId": "B"
+        }
+      ],
+      "title": "Top $top VMs Stored on Disk",
+      "type": "piechart"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "hideFrom": {
+              "legend": false,
+              "tooltip": false,
+              "viz": false
+            }
+          },
+          "mappings": [],
+          "unit": "s"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 0,
+        "y": 16
+      },
+      "id": 19,
+      "interval": "20s",
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "pieType": "pie",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "tooltip": {
+          "hideZeros": false,
+          "mode": "single",
+          "sort": "none"
+        }
+      },
+      "pluginVersion": "12.1.1",
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "editorMode": "code",
+          "expr": "topk(\n  $top,\n  max_over_time(\n    (\n      ((vmware_vm_datastore_read_latency_seconds{vcenter=\"\", instance=~\"$vcenter\"} * 1) or ((label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(vmware_vm_datastore_totalReadLatency_average{vcenter!=\"\", vcenter=~\"$vcenter\"}, \"instance\", \"$1\", \"vcenter\", \"(.+)\"), \"vcenter\", \"\", \"vcenter\", \".*\"), \"vm_id\", \"$1\", \"vmmo\", \"(.+)\"), \"vmmo\", \"\", \"vmmo\", \".*\"), \"datastore_uuid\", \"$1\", \"pfinstance\", \"(.+)\"), \"pfinstance\", \"\", \"pfinstance\", \".*\") * 0.001) * 1))\n    )[$__range:]\n  )\n)",
+          "interval": "20s",
+          "legendFormat": "read: {{vm}} ",
+          "range": true,
+          "refId": "read"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "editorMode": "code",
+          "expr": "topk(\n  $top,\n  max_over_time(\n    (\n      ((vmware_vm_datastore_write_latency_seconds{vcenter=\"\", instance=~\"$vcenter\"} * 1) or ((label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(vmware_vm_datastore_totalWriteLatency_average{vcenter!=\"\", vcenter=~\"$vcenter\"}, \"instance\", \"$1\", \"vcenter\", \"(.+)\"), \"vcenter\", \"\", \"vcenter\", \".*\"), \"vm_id\", \"$1\", \"vmmo\", \"(.+)\"), \"vmmo\", \"\", \"vmmo\", \".*\"), \"datastore_uuid\", \"$1\", \"pfinstance\", \"(.+)\"), \"pfinstance\", \"\", \"pfinstance\", \".*\") * 0.001) * 1))\n        * on (instance, datastore_uuid) group_left()\n          ((vmware_datastore_info{vcenter=\"\", instance=~\"$vcenter\", datastore_id=\"$dsmo\"} * 1) or ((label_replace((label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(vmware_datastore_info{vcenter!=\"\", vcenter=~\"$vcenter\", dsmo=\"$dsmo\"}, \"instance\", \"$1\", \"vcenter\", \"(.+)\"), \"vcenter\", \"\", \"vcenter\", \".*\"), \"datastore_id\", \"$1\", \"dsmo\", \"(.+)\"), \"dsmo\", \"\", \"dsmo\", \".*\"), \"datastore\", \"$1\", \"ds\", \"(.+)\"), \"ds\", \"\", \"ds\", \".*\"), \"datastore_uuid\", \"$1\", \"pfinstance\", \"(.+)\"), \"pfinstance\", \"\", \"pfinstance\", \".*\") * on (job, instance, foldermo) group_left (datacenter_id) label_replace(label_replace(label_replace(label_replace(vmware_folder_info{vcenter!=\"\"}, \"instance\", \"$1\", \"vcenter\", \"(.+)\"), \"vcenter\", \"\", \"vcenter\", \".*\"), \"datacenter_id\", \"$1\", \"dcmo\", \"(.+)\"), \"dcmo\", \"\", \"dcmo\", \".*\")), \"foldermo\", \"\", \"foldermo\", \".*\") or on (job, instance, datastore_id) label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(vmware_datastore_info{vcenter!=\"\", vcenter=~\"$vcenter\", dsmo=\"$dsmo\"}, \"instance\", \"$1\", \"vcenter\", \"(.+)\"), \"vcenter\", \"\", \"vcenter\", \".*\"), \"datastore_id\", \"$1\", \"dsmo\", \"(.+)\"), \"dsmo\", \"\", \"dsmo\", \".*\"), \"datastore\", \"$1\", \"ds\", \"(.+)\"), \"ds\", \"\", \"ds\", \".*\"), \"datastore_uuid\", \"$1\", \"pfinstance\", \"(.+)\"), \"pfinstance\", \"\", \"pfinstance\", \".*\"), \"foldermo\", \"\", \"foldermo\", \".*\")) * 1))\n    )[$__range:]\n  )\n)",
+          "hide": false,
+          "interval": "20s",
+          "legendFormat": "write: {{vm}}",
+          "range": true,
+          "refId": "write"
+        }
+      ],
+      "title": "Top $top VMs per IO Latency",
+      "type": "piechart"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "axisBorderShow": false,
+            "axisCenteredZero": true,
+            "axisColorMode": "text",
+            "axisLabel": "",
+            "axisPlacement": "left",
+            "axisSoftMin": 0,
+            "barAlignment": 0,
+            "barWidthFactor": 0.6,
+            "drawStyle": "line",
+            "fillOpacity": 10,
+            "gradientMode": "none",
+            "hideFrom": {
+              "legend": false,
+              "tooltip": false,
+              "viz": false
+            },
+            "insertNulls": false,
+            "lineInterpolation": "smooth",
+            "lineWidth": 2,
+            "pointSize": 5,
+            "scaleDistribution": {
+              "type": "linear"
+            },
+            "showPoints": "never",
+            "spanNulls": 3600000,
+            "stacking": {
+              "group": "A",
+              "mode": "none"
+            },
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": 0
+              }
+            ]
+          },
+          "unit": "binBps"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 8,
+        "y": 16
+      },
+      "id": 20,
+      "interval": "20s",
+      "options": {
+        "legend": {
+          "calcs": [],
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": false
+        },
+        "timezone": [
+          "browser"
+        ],
+        "tooltip": {
+          "hideZeros": false,
+          "mode": "multi",
+          "sort": "none"
+        }
+      },
+      "pluginVersion": "12.1.1",
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "editorMode": "code",
+          "expr": "sum(\n  ((vmware_host_datastore_read_bytes_per_second{vcenter=\"\", instance=~\"$vcenter\"} * 1) or ((label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(vmware_host_datastore_read_average{vcenter!=\"\", vcenter=~\"$vcenter\"}, \"instance\", \"$1\", \"vcenter\", \"(.+)\"), \"vcenter\", \"\", \"vcenter\", \".*\"), \"host_id\", \"$1\", \"hostmo\", \"(.+)\"), \"hostmo\", \"\", \"hostmo\", \".*\"), \"datastore_uuid\", \"$1\", \"pfinstance\", \"(.+)\"), \"pfinstance\", \"\", \"pfinstance\", \".*\") * 1024) * 1)) * \n  on (instance, datastore_uuid) group_left(datastore)\n  ((vmware_datastore_info{vcenter=\"\", instance=~\"$vcenter\", datastore_id=~\"$dsmo\"} * 1) or ((label_replace((label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(vmware_datastore_info{vcenter!=\"\", vcenter=~\"$vcenter\", dsmo=~\"$dsmo\"}, \"instance\", \"$1\", \"vcenter\", \"(.+)\"), \"vcenter\", \"\", \"vcenter\", \".*\"), \"datastore_id\", \"$1\", \"dsmo\", \"(.+)\"), \"dsmo\", \"\", \"dsmo\", \".*\"), \"datastore\", \"$1\", \"ds\", \"(.+)\"), \"ds\", \"\", \"ds\", \".*\"), \"datastore_uuid\", \"$1\", \"pfinstance\", \"(.+)\"), \"pfinstance\", \"\", \"pfinstance\", \".*\") * on (job, instance, foldermo) group_left (datacenter_id) label_replace(label_replace(label_replace(label_replace(vmware_folder_info{vcenter!=\"\"}, \"instance\", \"$1\", \"vcenter\", \"(.+)\"), \"vcenter\", \"\", \"vcenter\", \".*\"), \"datacenter_id\", \"$1\", \"dcmo\", \"(.+)\"), \"dcmo\", \"\", \"dcmo\", \".*\")), \"foldermo\", \"\", \"foldermo\", \".*\") or on (job, instance, datastore_id) label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(vmware_datastore_info{vcenter!=\"\", vcenter=~\"$vcenter\", dsmo=~\"$dsmo\"}, \"instance\", \"$1\", \"vcenter\", \"(.+)\"), \"vcenter\", \"\", \"vcenter\", \".*\"), \"datastore_id\", \"$1\", \"dsmo\", \"(.+)\"), \"dsmo\", \"\", \"dsmo\", \".*\"), \"datastore\", \"$1\", \"ds\", \"(.+)\"), \"ds\", \"\", \"ds\", \".*\"), \"datastore_uuid\", \"$1\", \"pfinstance\", \"(.+)\"), \"pfinstance\", \"\", \"pfinstance\", \".*\"), \"foldermo\", \"\", \"foldermo\", \".*\")) * 1))\n)",
+          "interval": "20s",
+          "legendFormat": "Read",
+          "range": true,
+          "refId": "read"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "editorMode": "code",
+          "expr": "sum(\n  ((vmware_host_datastore_write_bytes_per_second{vcenter=\"\", instance=~\"$vcenter\"} * 1) or ((label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(vmware_host_datastore_write_average{vcenter!=\"\", vcenter=~\"$vcenter\"}, \"instance\", \"$1\", \"vcenter\", \"(.+)\"), \"vcenter\", \"\", \"vcenter\", \".*\"), \"host_id\", \"$1\", \"hostmo\", \"(.+)\"), \"hostmo\", \"\", \"hostmo\", \".*\"), \"datastore_uuid\", \"$1\", \"pfinstance\", \"(.+)\"), \"pfinstance\", \"\", \"pfinstance\", \".*\") * 1024) * 1)) * \n  on (instance, datastore_uuid) group_left(datastore)\n  ((vmware_datastore_info{vcenter=\"\", instance=~\"$vcenter\", datastore_id=~\"$dsmo\"} * 1) or ((label_replace((label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(vmware_datastore_info{vcenter!=\"\", vcenter=~\"$vcenter\", dsmo=~\"$dsmo\"}, \"instance\", \"$1\", \"vcenter\", \"(.+)\"), \"vcenter\", \"\", \"vcenter\", \".*\"), \"datastore_id\", \"$1\", \"dsmo\", \"(.+)\"), \"dsmo\", \"\", \"dsmo\", \".*\"), \"datastore\", \"$1\", \"ds\", \"(.+)\"), \"ds\", \"\", \"ds\", \".*\"), \"datastore_uuid\", \"$1\", \"pfinstance\", \"(.+)\"), \"pfinstance\", \"\", \"pfinstance\", \".*\") * on (job, instance, foldermo) group_left (datacenter_id) label_replace(label_replace(label_replace(label_replace(vmware_folder_info{vcenter!=\"\"}, \"instance\", \"$1\", \"vcenter\", \"(.+)\"), \"vcenter\", \"\", \"vcenter\", \".*\"), \"datacenter_id\", \"$1\", \"dcmo\", \"(.+)\"), \"dcmo\", \"\", \"dcmo\", \".*\")), \"foldermo\", \"\", \"foldermo\", \".*\") or on (job, instance, datastore_id) label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(vmware_datastore_info{vcenter!=\"\", vcenter=~\"$vcenter\", dsmo=~\"$dsmo\"}, \"instance\", \"$1\", \"vcenter\", \"(.+)\"), \"vcenter\", \"\", \"vcenter\", \".*\"), \"datastore_id\", \"$1\", \"dsmo\", \"(.+)\"), \"dsmo\", \"\", \"dsmo\", \".*\"), \"datastore\", \"$1\", \"ds\", \"(.+)\"), \"ds\", \"\", \"ds\", \".*\"), \"datastore_uuid\", \"$1\", \"pfinstance\", \"(.+)\"), \"pfinstance\", \"\", \"pfinstance\", \".*\"), \"foldermo\", \"\", \"foldermo\", \".*\")) * 1))\n) * -1",
+          "hide": false,
+          "interval": "20s",
+          "legendFormat": "Write",
+          "range": true,
+          "refId": "write"
+        }
+      ],
+      "title": "Datastore Troughput",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "axisBorderShow": false,
+            "axisCenteredZero": true,
+            "axisColorMode": "text",
+            "axisLabel": "",
+            "axisPlacement": "left",
+            "axisSoftMin": 0,
+            "barAlignment": 0,
+            "barWidthFactor": 0.6,
+            "drawStyle": "line",
+            "fillOpacity": 10,
+            "gradientMode": "none",
+            "hideFrom": {
+              "legend": false,
+              "tooltip": false,
+              "viz": false
+            },
+            "insertNulls": false,
+            "lineInterpolation": "smooth",
+            "lineWidth": 2,
+            "pointSize": 5,
+            "scaleDistribution": {
+              "type": "linear"
+            },
+            "showPoints": "never",
+            "spanNulls": 3600000,
+            "stacking": {
+              "group": "A",
+              "mode": "none"
+            },
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": 0
+              }
+            ]
+          },
+          "unit": "iops"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 16,
+        "y": 16
+      },
+      "id": 21,
+      "interval": "20s",
+      "options": {
+        "legend": {
+          "calcs": [],
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": false
+        },
+        "timezone": [
+          "browser"
+        ],
+        "tooltip": {
+          "hideZeros": false,
+          "mode": "multi",
+          "sort": "none"
+        }
+      },
+      "pluginVersion": "12.1.1",
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "editorMode": "code",
+          "expr": "sum(\n  ((vmware_host_datastore_read_ops_per_second{vcenter=\"\", instance=~\"$vcenter\"} * 1) or (label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(vmware_host_datastore_numberReadAveraged_average{vcenter!=\"\", vcenter=~\"$vcenter\"}, \"instance\", \"$1\", \"vcenter\", \"(.+)\"), \"vcenter\", \"\", \"vcenter\", \".*\"), \"host_id\", \"$1\", \"hostmo\", \"(.+)\"), \"hostmo\", \"\", \"hostmo\", \".*\"), \"datastore_uuid\", \"$1\", \"pfinstance\", \"(.+)\"), \"pfinstance\", \"\", \"pfinstance\", \".*\") * 1)) * \n  on (instance, datastore_uuid) group_left(datastore)\n  ((vmware_datastore_info{vcenter=\"\", instance=~\"$vcenter\", datastore_id=~\"$dsmo\"} * 1) or ((label_replace((label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(vmware_datastore_info{vcenter!=\"\", vcenter=~\"$vcenter\", dsmo=~\"$dsmo\"}, \"instance\", \"$1\", \"vcenter\", \"(.+)\"), \"vcenter\", \"\", \"vcenter\", \".*\"), \"datastore_id\", \"$1\", \"dsmo\", \"(.+)\"), \"dsmo\", \"\", \"dsmo\", \".*\"), \"datastore\", \"$1\", \"ds\", \"(.+)\"), \"ds\", \"\", \"ds\", \".*\"), \"datastore_uuid\", \"$1\", \"pfinstance\", \"(.+)\"), \"pfinstance\", \"\", \"pfinstance\", \".*\") * on (job, instance, foldermo) group_left (datacenter_id) label_replace(label_replace(label_replace(label_replace(vmware_folder_info{vcenter!=\"\"}, \"instance\", \"$1\", \"vcenter\", \"(.+)\"), \"vcenter\", \"\", \"vcenter\", \".*\"), \"datacenter_id\", \"$1\", \"dcmo\", \"(.+)\"), \"dcmo\", \"\", \"dcmo\", \".*\")), \"foldermo\", \"\", \"foldermo\", \".*\") or on (job, instance, datastore_id) label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(vmware_datastore_info{vcenter!=\"\", vcenter=~\"$vcenter\", dsmo=~\"$dsmo\"}, \"instance\", \"$1\", \"vcenter\", \"(.+)\"), \"vcenter\", \"\", \"vcenter\", \".*\"), \"datastore_id\", \"$1\", \"dsmo\", \"(.+)\"), \"dsmo\", \"\", \"dsmo\", \".*\"), \"datastore\", \"$1\", \"ds\", \"(.+)\"), \"ds\", \"\", \"ds\", \".*\"), \"datastore_uuid\", \"$1\", \"pfinstance\", \"(.+)\"), \"pfinstance\", \"\", \"pfinstance\", \".*\"), \"foldermo\", \"\", \"foldermo\", \".*\")) * 1))\n)",
+          "interval": "20s",
+          "legendFormat": "Read",
+          "range": true,
+          "refId": "read"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "editorMode": "code",
+          "expr": "sum(\n  ((vmware_host_datastore_write_ops_per_second{vcenter=\"\", instance=~\"$vcenter\"} * 1) or (label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(vmware_host_datastore_numberWriteAveraged_average{vcenter!=\"\", vcenter=~\"$vcenter\"}, \"instance\", \"$1\", \"vcenter\", \"(.+)\"), \"vcenter\", \"\", \"vcenter\", \".*\"), \"host_id\", \"$1\", \"hostmo\", \"(.+)\"), \"hostmo\", \"\", \"hostmo\", \".*\"), \"datastore_uuid\", \"$1\", \"pfinstance\", \"(.+)\"), \"pfinstance\", \"\", \"pfinstance\", \".*\") * 1)) * \n  on (instance, datastore_uuid) group_left(datastore)\n  ((vmware_datastore_info{vcenter=\"\", instance=~\"$vcenter\", datastore_id=~\"$dsmo\"} * 1) or ((label_replace((label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(vmware_datastore_info{vcenter!=\"\", vcenter=~\"$vcenter\", dsmo=~\"$dsmo\"}, \"instance\", \"$1\", \"vcenter\", \"(.+)\"), \"vcenter\", \"\", \"vcenter\", \".*\"), \"datastore_id\", \"$1\", \"dsmo\", \"(.+)\"), \"dsmo\", \"\", \"dsmo\", \".*\"), \"datastore\", \"$1\", \"ds\", \"(.+)\"), \"ds\", \"\", \"ds\", \".*\"), \"datastore_uuid\", \"$1\", \"pfinstance\", \"(.+)\"), \"pfinstance\", \"\", \"pfinstance\", \".*\") * on (job, instance, foldermo) group_left (datacenter_id) label_replace(label_replace(label_replace(label_replace(vmware_folder_info{vcenter!=\"\"}, \"instance\", \"$1\", \"vcenter\", \"(.+)\"), \"vcenter\", \"\", \"vcenter\", \".*\"), \"datacenter_id\", \"$1\", \"dcmo\", \"(.+)\"), \"dcmo\", \"\", \"dcmo\", \".*\")), \"foldermo\", \"\", \"foldermo\", \".*\") or on (job, instance, datastore_id) label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(vmware_datastore_info{vcenter!=\"\", vcenter=~\"$vcenter\", dsmo=~\"$dsmo\"}, \"instance\", \"$1\", \"vcenter\", \"(.+)\"), \"vcenter\", \"\", \"vcenter\", \".*\"), \"datastore_id\", \"$1\", \"dsmo\", \"(.+)\"), \"dsmo\", \"\", \"dsmo\", \".*\"), \"datastore\", \"$1\", \"ds\", \"(.+)\"), \"ds\", \"\", \"ds\", \".*\"), \"datastore_uuid\", \"$1\", \"pfinstance\", \"(.+)\"), \"pfinstance\", \"\", \"pfinstance\", \".*\"), \"foldermo\", \"\", \"foldermo\", \".*\")) * 1))\n) * -1",
+          "hide": false,
+          "interval": "20s",
+          "legendFormat": "Write",
+          "range": true,
+          "refId": "write"
+        }
+      ],
+      "title": "Datastore IO",
+      "type": "timeseries"
+    }
+  ],
+  "preload": false,
+  "refresh": "20s",
+  "schemaVersion": 41,
+  "tags": [
+    "datastore",
+    "vmware-compatibility"
+  ],
+  "templating": {
+    "list": [
+      {
+        "current": {
+          "text": "default",
+          "value": "default"
+        },
+        "includeAll": false,
+        "name": "datasource",
+        "options": [],
+        "query": "prometheus",
+        "refresh": 1,
+        "regex": "",
+        "type": "datasource"
+      },
+      {
+        "current": {
+          "isNone": true,
+          "text": "None",
+          "value": ""
+        },
+        "datasource": {
+          "type": "prometheus",
+          "uid": "${datasource}"
+        },
+        "definition": "query_result(count by (job) (last_over_time((((vmware_vcenter_info{vcenter=\"\"} * 1) or (label_replace(label_replace(vmware_vcenter_info{vcenter!=\"\"}, \"instance\", \"$1\", \"vcenter\", \"(.+)\"), \"vcenter\", \"\", \"vcenter\", \".*\") * 1)))[$__range:$__interval])))",
+        "includeAll": false,
+        "label": "Job",
+        "name": "job",
+        "options": [],
+        "query": {
+          "query": "query_result(count by (job) (last_over_time((((vmware_vcenter_info{vcenter=\"\"} * 1) or (label_replace(label_replace(vmware_vcenter_info{vcenter!=\"\"}, \"instance\", \"$1\", \"vcenter\", \"(.+)\"), \"vcenter\", \"\", \"vcenter\", \".*\") * 1)))[$__range:$__interval])))",
+          "refId": "StandardVariableQuery"
+        },
+        "refresh": 2,
+        "regex": "/.*job=\"([^\"]+)\".*/",
+        "sort": 1,
+        "type": "query"
+      },
+      {
+        "current": {
+          "isNone": true,
+          "text": "None",
+          "value": ""
+        },
+        "datasource": {
+          "type": "prometheus",
+          "uid": "${datasource}"
+        },
+        "definition": "query_result(count by (instance) (last_over_time((((vmware_vcenter_info{vcenter=\"\", job=\"$job\"} * 1) or (label_replace(label_replace(vmware_vcenter_info{vcenter!=\"\", job=\"$job\"}, \"instance\", \"$1\", \"vcenter\", \"(.+)\"), \"vcenter\", \"\", \"vcenter\", \".*\") * 1)))[$__range:$__interval])))",
+        "includeAll": false,
+        "label": "vCenter",
+        "name": "vcenter",
+        "options": [],
+        "query": {
+          "query": "query_result(count by (instance) (last_over_time((((vmware_vcenter_info{vcenter=\"\", job=\"$job\"} * 1) or (label_replace(label_replace(vmware_vcenter_info{vcenter!=\"\", job=\"$job\"}, \"instance\", \"$1\", \"vcenter\", \"(.+)\"), \"vcenter\", \"\", \"vcenter\", \".*\") * 1)))[$__range:$__interval])))",
+          "refId": "StandardVariableQuery"
+        },
+        "refresh": 2,
+        "regex": "/.*instance=\"([^\"]+)\".*/",
+        "sort": 1,
+        "type": "query"
+      },
+      {
+        "current": {
+          "isNone": true,
+          "text": "None",
+          "value": ""
+        },
+        "datasource": {
+          "type": "prometheus",
+          "uid": "${datasource}"
+        },
+        "definition": "query_result(count by (datacenter) (last_over_time((((vmware_datacenter_info{vcenter=\"\", instance=~\"$vcenter\"} * 1) or (label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(vmware_datacenter_info{vcenter!=\"\", vcenter=~\"$vcenter\"}, \"instance\", \"$1\", \"vcenter\", \"(.+)\"), \"vcenter\", \"\", \"vcenter\", \".*\"), \"datacenter_id\", \"$1\", \"dcmo\", \"(.+)\"), \"dcmo\", \"\", \"dcmo\", \".*\"), \"datacenter\", \"$1\", \"dc\", \"(.+)\"), \"dc\", \"\", \"dc\", \".*\") * 1)))[$__range:$__interval])))",
+        "includeAll": false,
+        "label": "Datacenter",
+        "name": "datacenter",
+        "options": [],
+        "query": {
+          "query": "query_result(count by (datacenter) (last_over_time((((vmware_datacenter_info{vcenter=\"\", instance=~\"$vcenter\"} * 1) or (label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(vmware_datacenter_info{vcenter!=\"\", vcenter=~\"$vcenter\"}, \"instance\", \"$1\", \"vcenter\", \"(.+)\"), \"vcenter\", \"\", \"vcenter\", \".*\"), \"datacenter_id\", \"$1\", \"dcmo\", \"(.+)\"), \"dcmo\", \"\", \"dcmo\", \".*\"), \"datacenter\", \"$1\", \"dc\", \"(.+)\"), \"dc\", \"\", \"dc\", \".*\") * 1)))[$__range:$__interval])))",
+          "refId": "StandardVariableQuery"
+        },
+        "refresh": 2,
+        "regex": "/.*datacenter=\"([^\"]+)\".*/",
+        "sort": 1,
+        "type": "query"
+      },
+      {
+        "current": {
+          "text": "All",
+          "value": "$__all"
+        },
+        "datasource": {
+          "type": "prometheus",
+          "uid": "${datasource}"
+        },
+        "definition": "query_result(count by (datacenter_id) (last_over_time((((vmware_datacenter_info{vcenter=\"\", instance=~\"$vcenter\", datacenter=~\"$datacenter\"} * 1) or (label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(vmware_datacenter_info{vcenter!=\"\", vcenter=~\"$vcenter\", dc=~\"$datacenter\"}, \"instance\", \"$1\", \"vcenter\", \"(.+)\"), \"vcenter\", \"\", \"vcenter\", \".*\"), \"datacenter_id\", \"$1\", \"dcmo\", \"(.+)\"), \"dcmo\", \"\", \"dcmo\", \".*\"), \"datacenter\", \"$1\", \"dc\", \"(.+)\"), \"dc\", \"\", \"dc\", \".*\") * 1)))[$__range:$__interval])))",
+        "hide": 2,
+        "includeAll": true,
+        "name": "dcmo",
+        "options": [],
+        "query": {
+          "query": "query_result(count by (datacenter_id) (last_over_time((((vmware_datacenter_info{vcenter=\"\", instance=~\"$vcenter\", datacenter=~\"$datacenter\"} * 1) or (label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(vmware_datacenter_info{vcenter!=\"\", vcenter=~\"$vcenter\", dc=~\"$datacenter\"}, \"instance\", \"$1\", \"vcenter\", \"(.+)\"), \"vcenter\", \"\", \"vcenter\", \".*\"), \"datacenter_id\", \"$1\", \"dcmo\", \"(.+)\"), \"dcmo\", \"\", \"dcmo\", \".*\"), \"datacenter\", \"$1\", \"dc\", \"(.+)\"), \"dc\", \"\", \"dc\", \".*\") * 1)))[$__range:$__interval])))",
+          "refId": "StandardVariableQuery"
+        },
+        "refresh": 2,
+        "regex": "/.*datacenter_id=\"([^\"]+)\".*/",
+        "type": "query"
+      },
+      {
+        "current": {
+          "isNone": true,
+          "text": "None",
+          "value": ""
+        },
+        "datasource": {
+          "type": "prometheus",
+          "uid": "${datasource}"
+        },
+        "definition": "query_result(count by (datastore) (last_over_time((((vmware_datastore_info{vcenter=\"\", instance=~\"$vcenter\", datacenter_id=~\"$dcmo\"} * 1) or (label_replace((label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(vmware_datastore_info{vcenter!=\"\", vcenter=~\"$vcenter\"}, \"instance\", \"$1\", \"vcenter\", \"(.+)\"), \"vcenter\", \"\", \"vcenter\", \".*\"), \"datastore_id\", \"$1\", \"dsmo\", \"(.+)\"), \"dsmo\", \"\", \"dsmo\", \".*\"), \"datastore\", \"$1\", \"ds\", \"(.+)\"), \"ds\", \"\", \"ds\", \".*\"), \"datastore_uuid\", \"$1\", \"pfinstance\", \"(.+)\"), \"pfinstance\", \"\", \"pfinstance\", \".*\") * on (job, instance, foldermo) group_left (datacenter_id) label_replace(label_replace(label_replace(label_replace(vmware_folder_info{vcenter!=\"\", dcmo=~\"$dcmo\"}, \"instance\", \"$1\", \"vcenter\", \"(.+)\"), \"vcenter\", \"\", \"vcenter\", \".*\"), \"datacenter_id\", \"$1\", \"dcmo\", \"(.+)\"), \"dcmo\", \"\", \"dcmo\", \".*\")), \"foldermo\", \"\", \"foldermo\", \".*\") * 1)))[$__range:$__interval])))",
+        "includeAll": false,
+        "label": "Datastore",
+        "name": "datastore",
+        "options": [],
+        "query": {
+          "query": "query_result(count by (datastore) (last_over_time((((vmware_datastore_info{vcenter=\"\", instance=~\"$vcenter\", datacenter_id=~\"$dcmo\"} * 1) or (label_replace((label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(vmware_datastore_info{vcenter!=\"\", vcenter=~\"$vcenter\"}, \"instance\", \"$1\", \"vcenter\", \"(.+)\"), \"vcenter\", \"\", \"vcenter\", \".*\"), \"datastore_id\", \"$1\", \"dsmo\", \"(.+)\"), \"dsmo\", \"\", \"dsmo\", \".*\"), \"datastore\", \"$1\", \"ds\", \"(.+)\"), \"ds\", \"\", \"ds\", \".*\"), \"datastore_uuid\", \"$1\", \"pfinstance\", \"(.+)\"), \"pfinstance\", \"\", \"pfinstance\", \".*\") * on (job, instance, foldermo) group_left (datacenter_id) label_replace(label_replace(label_replace(label_replace(vmware_folder_info{vcenter!=\"\", dcmo=~\"$dcmo\"}, \"instance\", \"$1\", \"vcenter\", \"(.+)\"), \"vcenter\", \"\", \"vcenter\", \".*\"), \"datacenter_id\", \"$1\", \"dcmo\", \"(.+)\"), \"dcmo\", \"\", \"dcmo\", \".*\")), \"foldermo\", \"\", \"foldermo\", \".*\") * 1)))[$__range:$__interval])))",
+          "refId": "StandardVariableQuery"
+        },
+        "refresh": 2,
+        "regex": "/.*datastore=\"([^\"]+)\".*/",
+        "sort": 1,
+        "type": "query"
+      },
+      {
+        "current": {
+          "isNone": true,
+          "text": "None",
+          "value": ""
+        },
+        "datasource": {
+          "type": "prometheus",
+          "uid": "${datasource}"
+        },
+        "definition": "query_result(count by (datastore_id) (last_over_time((((vmware_datastore_info{vcenter=\"\", instance=~\"$vcenter\", datastore=~\"$datastore\"} * 1) or ((label_replace((label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(vmware_datastore_info{vcenter!=\"\", vcenter=~\"$vcenter\", ds=~\"$datastore\"}, \"instance\", \"$1\", \"vcenter\", \"(.+)\"), \"vcenter\", \"\", \"vcenter\", \".*\"), \"datastore_id\", \"$1\", \"dsmo\", \"(.+)\"), \"dsmo\", \"\", \"dsmo\", \".*\"), \"datastore\", \"$1\", \"ds\", \"(.+)\"), \"ds\", \"\", \"ds\", \".*\"), \"datastore_uuid\", \"$1\", \"pfinstance\", \"(.+)\"), \"pfinstance\", \"\", \"pfinstance\", \".*\") * on (job, instance, foldermo) group_left (datacenter_id) label_replace(label_replace(label_replace(label_replace(vmware_folder_info{vcenter!=\"\"}, \"instance\", \"$1\", \"vcenter\", \"(.+)\"), \"vcenter\", \"\", \"vcenter\", \".*\"), \"datacenter_id\", \"$1\", \"dcmo\", \"(.+)\"), \"dcmo\", \"\", \"dcmo\", \".*\")), \"foldermo\", \"\", \"foldermo\", \".*\") or on (job, instance, datastore_id) label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(vmware_datastore_info{vcenter!=\"\", vcenter=~\"$vcenter\", ds=~\"$datastore\"}, \"instance\", \"$1\", \"vcenter\", \"(.+)\"), \"vcenter\", \"\", \"vcenter\", \".*\"), \"datastore_id\", \"$1\", \"dsmo\", \"(.+)\"), \"dsmo\", \"\", \"dsmo\", \".*\"), \"datastore\", \"$1\", \"ds\", \"(.+)\"), \"ds\", \"\", \"ds\", \".*\"), \"datastore_uuid\", \"$1\", \"pfinstance\", \"(.+)\"), \"pfinstance\", \"\", \"pfinstance\", \".*\"), \"foldermo\", \"\", \"foldermo\", \".*\")) * 1)))[$__range:$__interval])))",
+        "hide": 2,
+        "includeAll": false,
+        "name": "dsmo",
+        "options": [],
+        "query": {
+          "query": "query_result(count by (datastore_id) (last_over_time((((vmware_datastore_info{vcenter=\"\", instance=~\"$vcenter\", datastore=~\"$datastore\"} * 1) or ((label_replace((label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(vmware_datastore_info{vcenter!=\"\", vcenter=~\"$vcenter\", ds=~\"$datastore\"}, \"instance\", \"$1\", \"vcenter\", \"(.+)\"), \"vcenter\", \"\", \"vcenter\", \".*\"), \"datastore_id\", \"$1\", \"dsmo\", \"(.+)\"), \"dsmo\", \"\", \"dsmo\", \".*\"), \"datastore\", \"$1\", \"ds\", \"(.+)\"), \"ds\", \"\", \"ds\", \".*\"), \"datastore_uuid\", \"$1\", \"pfinstance\", \"(.+)\"), \"pfinstance\", \"\", \"pfinstance\", \".*\") * on (job, instance, foldermo) group_left (datacenter_id) label_replace(label_replace(label_replace(label_replace(vmware_folder_info{vcenter!=\"\"}, \"instance\", \"$1\", \"vcenter\", \"(.+)\"), \"vcenter\", \"\", \"vcenter\", \".*\"), \"datacenter_id\", \"$1\", \"dcmo\", \"(.+)\"), \"dcmo\", \"\", \"dcmo\", \".*\")), \"foldermo\", \"\", \"foldermo\", \".*\") or on (job, instance, datastore_id) label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(vmware_datastore_info{vcenter!=\"\", vcenter=~\"$vcenter\", ds=~\"$datastore\"}, \"instance\", \"$1\", \"vcenter\", \"(.+)\"), \"vcenter\", \"\", \"vcenter\", \".*\"), \"datastore_id\", \"$1\", \"dsmo\", \"(.+)\"), \"dsmo\", \"\", \"dsmo\", \".*\"), \"datastore\", \"$1\", \"ds\", \"(.+)\"), \"ds\", \"\", \"ds\", \".*\"), \"datastore_uuid\", \"$1\", \"pfinstance\", \"(.+)\"), \"pfinstance\", \"\", \"pfinstance\", \".*\"), \"foldermo\", \"\", \"foldermo\", \".*\")) * 1)))[$__range:$__interval])))",
+          "refId": "StandardVariableQuery"
+        },
+        "refresh": 2,
+        "regex": "/.*datastore_id=\"([^\"]+)\".*/",
+        "sort": 1,
+        "type": "query"
+      },
+      {
+        "current": {
+          "text": "5",
+          "value": "5"
+        },
+        "includeAll": false,
+        "label": "Top",
+        "name": "top",
+        "options": [
+          {
+            "selected": true,
+            "text": "5",
+            "value": "5"
+          },
+          {
+            "selected": false,
+            "text": "10",
+            "value": "10"
+          },
+          {
+            "selected": false,
+            "text": "20",
+            "value": "20"
+          },
+          {
+            "selected": false,
+            "text": "30",
+            "value": "30"
+          },
+          {
+            "selected": false,
+            "text": "40",
+            "value": "40"
+          },
+          {
+            "selected": false,
+            "text": "50",
+            "value": "50"
+          },
+          {
+            "selected": false,
+            "text": "100",
+            "value": "100"
+          }
+        ],
+        "query": "5,10,20,30,40,50,100",
+        "type": "custom"
+      }
+    ]
+  },
+  "time": {
+    "from": "now-1h",
+    "to": "now"
+  },
+  "timepicker": {
+    "refresh_intervals": [
+      "20s",
+      "40s",
+      "1m",
+      "5m",
+      "15m",
+      "30m",
+      "1h",
+      "2h",
+      "1d"
+    ]
+  },
+  "timezone": "browser",
+  "title": "Datastore View (Compatibility)",
+  "uid": "VMwCompatDsV",
+  "version": 2,
+  "weekStart": "monday"
+}
