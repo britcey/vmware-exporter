@@ -132,6 +132,31 @@ scrape_configs:
 Metrics carry no label naming the vCenter; the `instance` label set by the relabelling
 above does that. The [dashboards](dashboards/) rely on it.
 
+### Dashboards for migrations
+
+The [compatibility dashboards](dashboards/compatibility/) query metrics from both
+this exporter and prezhdarov/vmware-exporter directly, converting legacy units
+and labels at query time. Import the five JSON files into Grafana; no recording
+rules or backfill are required. The dashboards have separate titles and UIDs, so
+they can coexist with the originals.
+
+The queries assume legacy series have their original `vcenter` label and current
+series do not. For continuous graphs across an upgrade, the old `vcenter`
+value and the new `instance` value must match; retain the same other scrape
+labels, including `job`. Prometheus must still retain the legacy series.
+When both schemas produce the same label set at a given time, the current
+metric takes precedence. Concurrent scrapes with different labels are separate
+series, not deduplicated.
+
+Dashboard variables search the selected time range, so historical-only entities
+can be selected. Long ranges may make these queries expensive. The queries assume
+the legacy exporter's default 20-second `vmware.granularity`; its summation
+conversions need adjustment in the dashboard queries for another sampling interval.
+Legacy inventory only includes powered-on VMs, so their presence is used as the
+legacy powered-on signal.
+The old exporter did not resolve nested inventory folders: affected clusters
+and datastores may lack a datacenter association in the compatibility dashboards.
+
 ## Metrics
 
 Values use base units: bytes, seconds, hertz, and ratios from 0 to 1.
@@ -208,6 +233,9 @@ make all         # lint, test and build into bin/
 make run ARGS=--log.level=debug
 make docker
 ```
+
+`go test ./dashboards` also checks the compatibility queries with `promtool`
+when it is available.
 
 `make lint` installs the pinned golangci-lint into `bin/` on first use.
 
